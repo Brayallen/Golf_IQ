@@ -363,3 +363,61 @@ The app will be tested by entering known golf data, comparing every displayed ca
 ### Validation Success Criteria
 
 The app is considered to pass the validation plan when all core positive tests produce independent numerical results that match the formulas in Section 4, all five screens are reachable and populate from saved data, invalid and break-test cases are blocked or handled without crashes, and no out-of-scope feature is falsely represented as implemented.
+
+
+## Team Responsibilities and Collaboration Plan
+
+All team members will contribute to the development of GolfIQ through a shared GitHub repository. Each team member will be responsible for specific features while also participating in testing, troubleshooting, and overall project development.
+
+All members will use VS Code and their individual GitHub accounts to make changes, commit code, and push updates to the shared repository. Commit history will document each member's contributions throughout the project.
+
+### Team Member Responsibilities
+
+#### Doug Jenkins – Dashboard and Performance Analysis
+
+- Develop the main application dashboard.
+- Build performance statistics and visualizations.
+- Implement calculations for average scores, putting, driving accuracy, and greens in regulation.
+- Help integrate individual features into the main application.
+- Test overall application functionality.
+
+#### Robert Coffie – Round Entry and Database
+
+- Develop the new round entry screen.
+- Create input forms for golf statistics.
+- Implement the SQLite database.
+- Develop functionality for saving, editing, and retrieving golf rounds.
+- Ensure user inputs are properly validated and stored.
+
+#### Brayden Allen – Club Distances and Improvement Coach
+
+- Develop the club distance tracking screen.
+- Implement average and longest distance calculations for individual clubs.
+- Develop the improvement recommendation system.
+- Create personalized practice recommendations based on performance statistics.
+- Test recommendation accuracy and functionality.
+
+### Shared Team Responsibilities
+
+All team members will:
+
+- Regularly commit and push their work to the shared GitHub repository.
+- Use their individual GitHub accounts so contributions are properly documented.
+- Prompt AI coding assistants independently to help develop and troubleshoot assigned features.
+- Review and test other team members' work.
+- Communicate regularly about progress, challenges, and integration.
+- Help resolve bugs and ensure all application features work together.
+- Contribute to the final testing and completion of the application.
+
+### GitHub Collaboration Process
+
+1. All team members clone the shared GitHub repository to their computers.
+2. Each member works primarily on their assigned features and files.
+3. Members commit changes regularly with clear descriptions of their work.
+4. Members push their commits to the shared repository.
+5. Team members review changes and resolve any conflicts before integrating features.
+6. The team tests the complete application together to ensure all components function correctly.
+
+### Overall Team Objective
+
+Ensure that all three team members make meaningful contributions to the development of GolfIQ, with individual responsibilities clearly defined and collaboration maintained throughout the project.
