@@ -6,7 +6,7 @@ The purpose of this application is to help recreational golfers understand their
 
 Users will enter statistics from their golf rounds, including putting, driving distance, iron distances, accuracy, penalties, and other performance metrics.
 
-The application will automatically calculate performance averages, identify strengths and weaknesses, and provide personalized recommendations to help golfers lower their scores.
+The application will automatically calculate performance averages, identify improvement areas against explicit thresholds, and provide personalized recommendations to help golfers lower their scores.
 
 The primary goal is to turn golf statistics into useful information that helps golfers make better decisions about what to practice.
 
@@ -29,48 +29,46 @@ The app should be easy to use for someone who has never tracked detailed golf st
 
 ## 3. Inputs
 
-Users will manually enter their golf statistics after completing a round.
+Users will manually enter their golf statistics after completing a round. A round can be saved with only its date, hole count, and total score; all detailed statistics are optional. A blank value means "not recorded" and must not be treated as zero.
 
 **A. Round Information**
-- Date of round.
-- Golf course name.
-- Number of holes played (9 or 18).
-- Total score.
+- Date of round (required).
+- Golf course name (optional).
+- Number of holes played (9 or 18; required).
+- Total gross score (required).
 
 **B. Putting Statistics**
-- Total putts.
-- One-putts.
-- Two-putts.
-- Three-putts.
-- Optional average first-putt distance.
+- Total putts (optional, nonnegative whole number).
+- Optional count of holes with zero, one, two, or three-or-more putts. If this distribution is entered, its counts must sum to the holes played; the three-or-more count is used for three-putt percentage.
+- Optional average first-putt distance, in feet (ft).
 
 **C. Driving Statistics**
-- Average driving distance (yards).
-- Longest drive (yards).
-- Number of fairways hit.
-- Number of fairways attempted.
-- Driving miss direction (left, right, or short).
-- Penalties resulting from driving mistakes.
+- Optional average driving distance for the round (yards, yd), number of measured drives, and longest drive (yd). The drive count is required when the average is entered; the longest drive cannot be shorter than the average.
+- Optional fairways hit and eligible fairway opportunities. An eligible opportunity is a tee shot on a par-4 or par-5 hole; par-3 tee shots are excluded. Fairways hit cannot exceed opportunities, and opportunities cannot exceed holes played.
+- Optional most common driving miss direction (left, right, or short).
 
 **D. Iron and Approach Statistics**
-- Greens in regulation (GIR).
-- Number of greens attempted.
-- Average distance for each iron.
-- Longest distance for each iron.
-- Approach shot accuracy.
-- Common miss direction (left, right, short, or long).
+- Greens hit in regulation (GIR; optional count). Every completed hole is one GIR opportunity, so the count cannot exceed holes played. A separate opportunity count is not entered.
+- Optional common approach miss direction (left, right, short, or long). Approach shot accuracy is excluded from the initial release because approach attempts and outcomes are not collected.
+- Club distances are maintained separately on the Club Distances screen, not entered as round statistics.
 
 **E. Short-Game Statistics**
-- Number of chip shots.
-- Successful up-and-downs.
-- Bunker shots attempted.
-- Successful sand saves.
+- Optional number of chip shots.
+- Optional up-and-down attempts and successes. An attempt is a hole where the golfer misses the green and tries to hole out in two strokes or fewer from off the green; a success is completing the hole in two or fewer strokes from there.
+- Optional bunker visits and successful sand saves. One bunker visit is one opportunity; a sand save is successful when the golfer makes par or better after playing from a bunker.
 
 **F. Penalties**
-- Water penalties.
-- Out-of-bounds penalties.
-- Lost balls.
-- Other penalty strokes.
+- Optional penalty strokes by primary cause: water, out of bounds, lost ball, or other. Record strokes, not incidents, and assign each penalty stroke to exactly one category. The category counts sum to total penalty strokes.
+- Do not collect a separate driving-related penalty count in the initial release; it would duplicate strokes already assigned to a cause.
+
+**Data entry and validation**
+- Count fields accept nonnegative whole numbers. Distances accept nonnegative decimal values and are stored/displayed with their units (yd or ft).
+- Enforce logical bounds: successes cannot exceed attempts; fairways hit cannot exceed fairway opportunities; GIR cannot exceed holes played; and recorded putting-distribution counts must sum to holes played.
+- Paired values are entered together or left blank together: fairways hit/opportunities, up-and-down successes/attempts, bunker visits/sand saves, and average driving distance/measured-drive count. If any penalty category is entered, all categories must be entered; use zero for a confirmed none.
+- Zero is a recorded value; blank is unavailable. Do not substitute zero for missing data.
+- The form should let users enter the required round details first and add optional statistics progressively.
+- Scores are whole-number stroke counts no lower than the number of holes played. Total putts cannot exceed gross score. If a putting distribution is entered, total putts cannot be less than the minimum implied by that distribution. Reject non-finite numeric values; do not impose arbitrary physical-distance caps.
+- Every displayed distance includes its US customary unit (yd or ft); stroke and opportunity counts are labeled; percentages include `%`. Display averages and percentages to one decimal place, counts as whole numbers, and retain full precision for calculations.
 
 ## 4. Calculations
 
@@ -78,36 +76,56 @@ The application will automatically calculate the following statistics using the 
 
 | Calculation | Formula |
 |---|---|
-| Average score | Total scores / rounds played |
-| Average putts | Total putts / holes played |
-| Fairway accuracy | Fairways hit / fairways attempted x 100 |
-| GIR percentage | Greens hit / GIR opportunities x 100 |
-| Three-putt percentage | Three-putt holes / holes played x 100 |
-| Driving average | Average of recorded driving distances |
-| Iron distance averages | Average distance for each individual iron |
-| Up-and-down percentage | Successful up-and-downs / attempts x 100 |
-| Sand save percentage | Successful sand saves / bunker attempts x 100 |
-| Average penalties | Total penalty strokes / rounds played |
+| Average score by round length | Total scores / rounds played, calculated separately for 9-hole and 18-hole rounds |
+| Average score per hole | Total score / total holes across rounds with a recorded score |
+| 18-hole-equivalent score | Average score per hole x 18; used when comparing rounds of different lengths |
+| Average putts per round | Total putts / rounds with recorded putts, reported separately by round length |
+| Putts per hole | Total putts / total holes in rounds with recorded putts |
+| Fairway accuracy | Fairways hit / eligible fairway opportunities x 100 |
+| GIR percentage | Greens hit in regulation / holes played in rounds with recorded GIR x 100 |
+| Three-putt percentage | Holes with three-or-more putts / holes played with a recorded putting distribution x 100 |
+| Driving average | Sum of (round average driving distance x measured drives) / total measured drives |
+| Club distances | User-maintained average and longest distance per club on the Club Distances screen; these are not inferred from round data |
+| Up-and-down percentage | Successful up-and-down attempts / recorded attempts x 100 |
+| Sand save percentage | Successful sand saves / recorded bunker visits x 100 |
+| Penalties per round | Total penalty strokes / rounds with recorded penalties, reported separately by round length |
+| Penalties per hole | Total penalty strokes / total holes in rounds with recorded penalties |
+| 18-hole-equivalent penalties | Penalties per hole x 18; used when comparing rounds of different lengths |
 
-The app will also analyze performance over multiple rounds to identify trends.
+Only rounds with a recorded value for a metric contribute to that metric's calculation. Show the number of contributing rounds or opportunities with each aggregate. If a percentage denominator is zero or unavailable, display "N/A" rather than 0%, Infinity, or NaN.
+
+The app will also analyze performance over multiple rounds to identify trends. Compare up to the latest five valid observations with up to the five valid observations immediately before them, using non-overlapping windows; show a trend only when each period contains at least three observations. Do not compare raw values with different units or rank unlike metrics on one scale.
 
 **Performance analysis:**
-- Identify the golfer's strongest and weakest categories.
-- Identify which statistics are improving or declining.
-- Determine which areas contribute most to higher scores.
+- Identify improvement areas by comparing a metric with its stated threshold, not by comparing unlike units. Do not label a category a strength merely because it did not cross a weakness threshold; a positive target must be defined for that label.
+- Identify which statistics are improving or declining using the trend rule above. Show insufficient data when the rule is not met.
+- Highlight measurable stroke-reduction opportunities, such as penalty strokes and three-or-more-putt holes. Round-level statistics do not establish that a category caused a score change, so do not claim causation.
 - Identify opportunities to reduce unnecessary strokes.
+
+**Initial recommendation rules**
+
+Recommendations are based on recorded values only. These initial thresholds are configurable in the recommendations module and are not presented as universal golf benchmarks:
+- More than 2.0 putts per hole, after at least 3 rounds with recorded putting.
+- Fairway accuracy below 40%, after at least 20 eligible fairway opportunities.
+- GIR percentage below 25%, after at least 20 recorded holes.
+- More than 1.0 penalty stroke per 18-hole equivalent, after at least 3 rounds with recorded penalties.
+- Up-and-down percentage below 30%, after at least 10 attempts.
+- Sand save percentage below 20%, after at least 10 bunker visits.
+
+If a minimum sample requirement is not met, display "Not enough data yet" instead of a recommendation or strength/weakness label. Directional trends are evaluated separately from these fixed recommendation thresholds.
+Show all triggered recommendations without ranking unlike metrics against each other; no cross-category impact score is defined in the initial release.
 
 ## 5. Outputs
 
 The application will provide users with a personalized golf performance report.
 
 **A. Performance Dashboard**
-- Average overall score.
-- Average putts per round.
+- Average overall score, showing 9-hole and 18-hole averages separately and an 18-hole-equivalent value for mixed-round comparisons.
+- Average putts per round, separated by round length, and putts per hole.
 - Average driving distance.
 - Fairway accuracy percentage.
 - Greens-in-regulation percentage.
-- Average penalty strokes.
+- Average penalty strokes per round by round length and per 18-hole equivalent.
 - Short-game performance.
 
 **B. Performance Charts**
@@ -115,24 +133,25 @@ The application will provide users with a personalized golf performance report.
 - Putting performance over time.
 - Driving distance and accuracy.
 - Iron distances by club.
-- Comparison of performance categories.
+- Metric comparisons with each measure shown in its own labeled scale; do not rank or combine unrelated units.
 
 **C. Improvement Recommendations**
 
-The application will automatically generate recommendations based on the user's statistics.
+The application will automatically generate recommendations based on the user's statistics and the initial rules in Section 4. It will show the applicable metric, threshold, and sample size; it will not characterize insufficient data as good or bad.
 
 Examples:
-- High putting averages: Recommend practicing lag putting and distance control.
-- Low driving accuracy: Recommend focusing on driving consistency.
-- Low GIR percentage: Recommend practicing iron accuracy and approach shots.
-- High penalty strokes: Recommend improving course management.
-- Low up-and-down percentage: Recommend practicing chipping and bunker shots.
+- More than 2.0 putts per hole: Recommend practicing lag putting and distance control.
+- Fairway accuracy below 40%: Recommend focusing on driving consistency.
+- GIR percentage below 25%: Recommend practicing iron accuracy and approach shots.
+- More than 1.0 penalty stroke per 18-hole equivalent: Recommend improving course management.
+- Up-and-down percentage below 30%: Recommend practicing chipping and bunker shots.
 
 **D. Historical Performance**
 - View previous rounds.
 - Compare statistics between rounds.
 - Track improvement over time.
 - Identify long-term performance trends.
+- Edit or delete a saved round and see derived summaries recalculate.
 
 ## 6. Out of Scope
 
@@ -160,13 +179,11 @@ The application will have five primary screens.
 The user sees this screen immediately after opening the application.
 
 Displays:
-- Overall golf performance summary.
-- Average score.
-- Average putts.
+- Overall golf performance summary with score and putt measures separated or normalized by round length as defined in Section 4.
 - Driving accuracy.
 - Greens in regulation.
 - Recent rounds.
-- Biggest opportunities for improvement.
+- Non-ranked recommendations for metrics that meet their thresholds.
 
 The user can navigate to other screens using a navigation menu.
 
@@ -211,7 +228,7 @@ The screen displays:
 - Detailed statistics.
 - Performance charts.
 - Historical trends.
-- Strengths and weaknesses.
+- Threshold-qualified improvement areas; show strengths only when a positive target is explicitly defined.
 - Comparisons between recent and previous rounds.
 
 **Screen 5: Improvement Coach**
@@ -219,10 +236,9 @@ The screen displays:
 The user selects "Improvement Coach."
 
 The application analyzes all recorded statistics and generates:
-- The golfer's weakest performance categories.
-- Areas with the greatest potential for improvement.
+- Metrics that meet a recommendation threshold, with sample sizes and thresholds shown.
 - Personalized practice recommendations.
-- Suggested areas to prioritize during future practice sessions.
+- A non-ranked list of practice areas; the golfer chooses what to prioritize.
 
 ## 8. Platform and Structure
 
@@ -235,6 +251,14 @@ CustomTkinter will provide a modern graphical interface while allowing the appli
 The user will start the application through VS Code or a terminal using:
 
 `python app.py`
+
+The initial release is a single-user, local application. It does not require an account or cloud sync. Store rounds and the separate club-distance profile in SQLite (`golf_data.db`):
+- A `rounds` record stores round identity, date, optional course, hole count, gross score, and nullable round statistics. One row represents one saved round.
+- Penalty strokes are stored by round and primary cause, with one row per cause when the penalty section is recorded; the sum is the round's total penalty strokes.
+- A `club_distances` profile stores one optional average and longest distance in yd per club. Club profile values are not round history.
+- Use a stable round ID and enforce valid hole counts and nonnegative values at the storage boundary as well as in the form. Penalty rows reference their round through a foreign key; nullable columns distinguish missing statistics from recorded zeros.
+
+Store entered values, including unknown values as null; calculate aggregates from saved records rather than persisting stale summaries. Saving or editing a round must be atomic. Users must be able to back up their data using SQLite's backup API or by copying the database while the app is closed.
 
 **Project file structure:**
 
@@ -272,10 +296,10 @@ Golf_Performance_Tracker/
 - `club_distances.py`: Stores and displays individual club distances.
 - `performance_analysis.py`: Calculates statistics and generates charts.
 - `improvement_coach.py`: Generates personalized improvement recommendations.
-- `database.py`: Manages the SQLite database and saves user information.
-- `golf_data.db`: Stores recorded rounds, club distances, and performance data.
+- `database.py`: Manages the SQLite database and saves rounds and the club-distance profile.
+- `golf_data.db`: Stores recorded rounds and club distances; performance summaries are calculated from those records.
 - `statistics.py`: Contains formulas and statistical calculations.
-- `recommendations.py`: Contains the logic used to identify weaknesses and suggest improvements.
+- `recommendations.py`: Contains the threshold-based logic used to suggest improvements.
 - `requirements.txt`: Lists the Python packages required to run the application.
 
 **Overall Development Objective:** Build a functional, easy-to-use desktop application that allows golfers to record their performance, analyze their statistics, and receive meaningful recommendations to improve their golf game.
@@ -287,38 +311,48 @@ The app will be tested by entering known golf data, comparing every displayed ca
 | What to test | What should happen | How we will know it worked |
 |---|---|---|
 | Launch the application with `python app.py` | The app opens locally, displays the dashboard, and exposes navigation to all five screens. | A tester can complete the startup command and navigate to each screen without an error or crash. |
-| Enter a complete 18-hole round | The round can be saved and appears in the dashboard and historical round views. | The saved round has the entered date, course, score, putting, driving, approach, short-game, and penalty values; the round count increases by exactly 1. |
+| Enter a complete 18-hole round | The round can be saved and appears in the dashboard and historical round views. | The saved round has the entered date, optional course, score, putting, driving, approach, short-game, and penalty values; the round count increases by exactly 1. |
 | Enter a complete 9-hole round | The app accepts the round and uses 9 holes as the denominator for applicable calculations. | The saved round records 9 holes, and the dashboard updates using 9-hole values without being treated as an 18-hole round. |
-| Calculate average score | The app averages total scores across all recorded rounds. | For test rounds with totals of 80, 86, and 90, the dashboard reports an average score of 85.3. |
-| Calculate average putts | The app divides total putts by holes played. | If 36 putts are entered over 18 holes, the app reports 2.0 putts per hole. |
+| Calculate average score for same-length rounds | The app averages scores separately for 9-hole and 18-hole rounds. | For 18-hole test rounds with totals of 80, 86, and 90, the dashboard reports an average of 85.3 for 18-hole rounds. |
+| Compare mixed-length scores | The app uses score per hole and its 18-hole equivalent, without mixing raw 9-hole and 18-hole scores. | A score of 45 over 9 holes and 90 over 18 holes both produce 5.0 strokes per hole and a 90-stroke 18-hole equivalent. |
+| Calculate average putts | The app reports both putts per round by round length and total putts divided by holes for putts per hole. | If 36 putts are entered over 18 holes, the app reports 2.0 putts per hole. |
+| Calculate weighted driving average | The app weights each round's average by its measured-drive count. | A 200 yd average from 2 drives and a 300 yd average from 1 drive produce 233.3 yd. |
 | Calculate fairway accuracy | The app divides fairways hit by fairways attempted and multiplies by 100. | If 7 of 14 fairways are hit, the app reports 50.0% accuracy. |
-| Calculate GIR percentage | The app divides greens hit by GIR opportunities and multiplies by 100. | If 12 of 18 greens are hit, the app reports 66.7%. |
-| Calculate three-putt percentage | The app divides three-putt holes by holes played and multiplies by 100. | If 3 of 18 holes are three-putts, the app reports 16.7%. |
-| Calculate driving and iron averages | The app averages only the recorded distances and maintains club-specific averages. | Independently calculated averages match every displayed average and longest distance in yards. |
+| Calculate GIR percentage | The app divides greens hit by holes played in rounds with recorded GIR and multiplies by 100. | If 12 of 18 greens are hit, the app reports 66.7%. |
+| Calculate three-putt percentage | The app divides holes with three-or-more putts by holes with a recorded putting distribution and multiplies by 100. | If 3 of 18 holes have three-or-more putts, the app reports 16.7%. |
+| Calculate driving and club distances | The app weights round driving averages by measured-drive counts and keeps the separate club profile user-maintained. | Independently calculated driving averages match the weighted result, and every profile distance is shown in yd. |
 | Calculate up-and-down percentage | The app divides successful up-and-downs by up-and-down attempts and multiplies by 100. | If 4 of 10 attempts succeed, the app reports 40.0%. |
-| Calculate sand save percentage | The app divides successful sand saves by bunker attempts and multiplies by 100. | If 3 of 5 attempts succeed, the app reports 60.0%. |
-| Calculate average penalties | The app divides total penalty strokes by rounds played. | For 6 penalties across 3 rounds, the dashboard reports 2.0 penalty strokes per round. |
-| View the performance dashboard | The dashboard shows score, putts, driving, accuracy, GIR, penalties, and short-game summaries. | All required summary fields are present and match the known test data. |
-| View performance charts and historical trends | The app plots score, putting, driving, iron, and category data over recorded rounds. | Charts contain the correct number of rounds and values, and increasing/decreasing trend tests change the trend indication in the correct direction. |
-| Compare recent rounds | The app compares selected rounds and identifies strongest, weakest, improving, and declining categories. | A known set of category results matches the calculated comparison, with no category omitted or mislabeled. |
+| Calculate sand save percentage | The app divides successful sand saves by recorded bunker visits and multiplies by 100. | If 3 of 5 visits result in a sand save, the app reports 60.0%. |
+| Calculate average penalties | The app reports per-round averages by round length and a per-hole / 18-hole-equivalent average for mixed lengths. | For 6 penalty strokes across 3 recorded 18-hole rounds, the dashboard reports 2.0 strokes per round and per 18-hole equivalent. |
+| View the performance dashboard | The dashboard shows score, putts, driving, accuracy, GIR, penalties, and short-game summaries. | Required metrics match known data or are explicitly shown as N/A or "Not enough data yet." |
+| View performance charts and historical trends | The app plots score, putting, driving, iron, and category data with units and appropriate scales. | Charts contain the correct observations and values, and increasing/decreasing trend tests change the trend indication in the correct direction. |
+| Compare recent rounds | The app compares each metric's latest five valid observations with up to five immediately preceding, non-overlapping observations and labels direction only when both periods have at least three observations. | Known increasing and decreasing data produces the correct direction; insufficient data is labeled and no unlike-unit metrics are ranked against each other. |
 | Generate improvement recommendations | The app uses thresholds or rules to recommend practice in weak categories. | Test data producing high putts, low fairway accuracy, low GIR, high penalties, or low up-and-down success results in the corresponding specified practice recommendation. |
+| Apply recommendation sample limits | The app withholds labels and recommendations until each metric meets its specified minimum sample size. | Below the minimum, the metric is labeled "Not enough data yet"; at or above the minimum, the documented threshold is applied. |
+| Handle missing and zero values | The app distinguishes blank values from recorded zero and excludes blank values from only the affected metric. | A blank metric does not become zero; a zero-denominator percentage displays N/A and never causes an error. |
+| Display units and precision | Distances show yd or ft, stroke counts and opportunity counts are labeled, and percentages show %. | Average and percentage values display to one decimal place; counts remain whole numbers. |
+| Apply penalty attribution | Each penalty stroke is assigned to one cause and there is no separate duplicate driving-penalty count. | The total equals the sum of mutually exclusive penalty categories and is not double-counted. |
 | Update club distances | The app saves average and longest distances for every listed club and recalculates comparisons. | Refreshing or reopening Club Distances shows the saved yards values and correct comparisons. |
 | Save and reopen data | SQLite data persists across application sessions. | After closing and reopening the app, all rounds and club distances are present and unchanged. |
+| Edit and delete a round | Changes are saved atomically and all calculated summaries recalculate from the updated records. | Reopening the app shows the edit or deletion once, and no stale or duplicate aggregates remain. |
+| Back up local data | Users can create a valid SQLite backup while preserving the original database. | The backup can be opened as a database and contains the rounds and club profile that existed at backup time. |
 | Verify navigation | Every menu item opens the screen defined in the specification and only those five primary screens are listed. | Each navigation test ends on the correct screen, and no out-of-scope feature is exposed. |
 
 ### Negative and Break Tests
 
 | What to test | What should happen | How we will know it worked |
 |---|---|---|
-| Leave required round fields blank | The app rejects the save and identifies the missing fields. | No partial or invalid round is stored, and the form remains usable after the error. |
+| Leave required round fields blank | The app rejects the save and identifies missing date, hole count, or total score. Optional statistics may remain blank. | No partial or invalid round is stored, and the form remains usable after the error. |
 | Enter text or symbols in numeric fields | The app rejects nonnumeric input without crashing. | A clear validation message appears and the database is unchanged. |
 | Enter negative values | The app rejects negative scores, counts, distances, and penalties. | The save is blocked and no negative value reaches the dashboard or database. |
-| Enter impossible counts | Examples include fairways hit above fairways attempted, GIR hits above opportunities, successful attempts above attempts, putts below zero, or 3-putts above holes played. | The app blocks the inconsistent round and explains which value is invalid. |
-| Enter a number outside supported limits | Extremely large, fractional, or decimal values are rejected or handled within documented numeric limits. | No overflow, division error, or misleading chart value occurs; invalid values are not saved. |
-| Enter 0 fairway, GIR, or bunker attempts | The app does not divide by zero and reports unavailable or 0.0% according to its implemented rule consistently. | No crash or `Infinity`/`NaN` result is displayed, and the behavior is documented. |
+| Enter impossible counts | Examples include fairways hit above eligible opportunities, GIR above holes played, successes above attempts, a putting distribution that does not sum to holes played, or total putts below its distribution's minimum. | The app blocks the inconsistent values and explains which value is invalid. |
+| Enter incomplete paired statistics | Enter only one value from a required pair, or enter only some penalty categories. | The app rejects the partial group and requests the missing paired value or penalty categories; users enter zero for a confirmed none. |
+| Enter a score below the number of holes | The app rejects a gross score that is less than the number of holes played. | The round is not saved and the score field is identified as invalid. |
+| Enter invalid numeric formats or magnitudes | Fractional counts, non-finite values, and values beyond logical bounds are rejected; decimal distances are accepted. | No overflow, division error, or misleading chart value occurs; invalid values are not saved. |
+| Enter zero fairway opportunities or bunker visits | The app does not divide by zero and reports N/A for the percentage. GIR uses holes played as its denominator. | No crash or `Infinity`/`NaN` result is displayed, and zero is not confused with missing data. |
 | Enter a very long course or club name | The app constrains or safely displays the text. | Text does not break, overlap, truncate unpredictably, or corrupt layout and database data. |
 | Enter quotes, punctuation, or HTML-like text | The app stores and displays the text literally without executing formatting or code. | The text appears unchanged and no scripts or UI effects execute. |
-| Save the first round with no historical data | The app initializes empty historical sections safely. | Dashboard values use the first round, charts show one valid point, and no missing-data crash occurs. |
+| Save the first round with optional statistics omitted | The app initializes historical sections safely and shows unavailable metrics as N/A or "Not enough data yet." | Recorded metrics use the first round, omitted metrics are not shown as zero, and no missing-data crash occurs. |
 | Open the app with no saved rounds or database records | The app creates or uses an empty database and displays a useful empty state. | The app starts without an error and prompts the user to enter a round. |
 | Corrupt or delete the SQLite database | The app handles unavailable or malformed storage according to a defined recovery behavior. | The app does not crash with an unhandled exception and reports that data is unavailable or recreates a clean database without claiming preserved data. |
 | Interrupt a save operation | The app does not leave duplicate, partial, or corrupted rounds. | Before and after database counts match, and an incomplete round cannot be reopened. |

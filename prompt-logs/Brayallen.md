@@ -25,3 +25,10 @@
 
 **Summary of response:** Reviewed the specification and identified ambiguities in metric definitions, denominators, missing-data handling, mixed 9- and 18-hole comparisons, and the data model. Suggested clarifying calculations, validation rules, analysis thresholds, and persistence expectations without changing application code.
 **Files changed:** prompt-logs/Brayallen.md
+
+## 2026-12-03 14:03 (local time)
+**Prompt:**
+> We reviewed the suggestions. Apply all these.
+
+**Summary of response:** Updated the specification to define metric denominators, mixed-length round comparisons, missing-data behavior, validation, penalty attribution, club-distance ownership, recommendation thresholds and sample sizes, trends, and local SQLite persistence. No application source files exist in the repository, so no application code was changed.
+**Files changed:** spec.md, prompt-logs/Brayallen.md
