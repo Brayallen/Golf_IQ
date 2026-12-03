@@ -11,3 +11,10 @@
 
 **Summary of response:** Fetched and reviewed the diverged GitHub history, identified a teammate commit that added a prompt-log entry, and merged GitHub changes with the local specification commit.
 **Files changed:** Updated `prompt-logs/dougjjenkins.md`
+
+## 2026-12-03 13:59
+**Prompt:**
+> Read spec.md. Don't write any code. Add a Validation plan section that lists how we will check that the app does what the spec says: what to test, what should happen, and how we will know it worked. Include tests that try to break it.
+
+**Summary of response:** Read the Golf Performance Tracker specification and added a validation plan to `spec.md` covering positive behavior, calculations, persistence, navigation, negative inputs, and break tests.
+**Files changed:** Added to `spec.md`; updated `prompt-logs/dougjjenkins.md`

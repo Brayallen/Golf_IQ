@@ -279,3 +279,53 @@ Golf_Performance_Tracker/
 - `requirements.txt`: Lists the Python packages required to run the application.
 
 **Overall Development Objective:** Build a functional, easy-to-use desktop application that allows golfers to record their performance, analyze their statistics, and receive meaningful recommendations to improve their golf game.
+
+## 9. Validation Plan
+
+The app will be tested by entering known golf data, comparing every displayed calculation with an independently calculated result, and exercising invalid or extreme inputs.
+
+| What to test | What should happen | How we will know it worked |
+|---|---|---|
+| Launch the application with `python app.py` | The app opens locally, displays the dashboard, and exposes navigation to all five screens. | A tester can complete the startup command and navigate to each screen without an error or crash. |
+| Enter a complete 18-hole round | The round can be saved and appears in the dashboard and historical round views. | The saved round has the entered date, course, score, putting, driving, approach, short-game, and penalty values; the round count increases by exactly 1. |
+| Enter a complete 9-hole round | The app accepts the round and uses 9 holes as the denominator for applicable calculations. | The saved round records 9 holes, and the dashboard updates using 9-hole values without being treated as an 18-hole round. |
+| Calculate average score | The app averages total scores across all recorded rounds. | For test rounds with totals of 80, 86, and 90, the dashboard reports an average score of 85.3. |
+| Calculate average putts | The app divides total putts by holes played. | If 36 putts are entered over 18 holes, the app reports 2.0 putts per hole. |
+| Calculate fairway accuracy | The app divides fairways hit by fairways attempted and multiplies by 100. | If 7 of 14 fairways are hit, the app reports 50.0% accuracy. |
+| Calculate GIR percentage | The app divides greens hit by GIR opportunities and multiplies by 100. | If 12 of 18 greens are hit, the app reports 66.7%. |
+| Calculate three-putt percentage | The app divides three-putt holes by holes played and multiplies by 100. | If 3 of 18 holes are three-putts, the app reports 16.7%. |
+| Calculate driving and iron averages | The app averages only the recorded distances and maintains club-specific averages. | Independently calculated averages match every displayed average and longest distance in yards. |
+| Calculate up-and-down percentage | The app divides successful up-and-downs by up-and-down attempts and multiplies by 100. | If 4 of 10 attempts succeed, the app reports 40.0%. |
+| Calculate sand save percentage | The app divides successful sand saves by bunker attempts and multiplies by 100. | If 3 of 5 attempts succeed, the app reports 60.0%. |
+| Calculate average penalties | The app divides total penalty strokes by rounds played. | For 6 penalties across 3 rounds, the dashboard reports 2.0 penalty strokes per round. |
+| View the performance dashboard | The dashboard shows score, putts, driving, accuracy, GIR, penalties, and short-game summaries. | All required summary fields are present and match the known test data. |
+| View performance charts and historical trends | The app plots score, putting, driving, iron, and category data over recorded rounds. | Charts contain the correct number of rounds and values, and increasing/decreasing trend tests change the trend indication in the correct direction. |
+| Compare recent rounds | The app compares selected rounds and identifies strongest, weakest, improving, and declining categories. | A known set of category results matches the calculated comparison, with no category omitted or mislabeled. |
+| Generate improvement recommendations | The app uses thresholds or rules to recommend practice in weak categories. | Test data producing high putts, low fairway accuracy, low GIR, high penalties, or low up-and-down success results in the corresponding specified practice recommendation. |
+| Update club distances | The app saves average and longest distances for every listed club and recalculates comparisons. | Refreshing or reopening Club Distances shows the saved yards values and correct comparisons. |
+| Save and reopen data | SQLite data persists across application sessions. | After closing and reopening the app, all rounds and club distances are present and unchanged. |
+| Verify navigation | Every menu item opens the screen defined in the specification and only those five primary screens are listed. | Each navigation test ends on the correct screen, and no out-of-scope feature is exposed. |
+
+### Negative and Break Tests
+
+| What to test | What should happen | How we will know it worked |
+|---|---|---|
+| Leave required round fields blank | The app rejects the save and identifies the missing fields. | No partial or invalid round is stored, and the form remains usable after the error. |
+| Enter text or symbols in numeric fields | The app rejects nonnumeric input without crashing. | A clear validation message appears and the database is unchanged. |
+| Enter negative values | The app rejects negative scores, counts, distances, and penalties. | The save is blocked and no negative value reaches the dashboard or database. |
+| Enter impossible counts | Examples include fairways hit above fairways attempted, GIR hits above opportunities, successful attempts above attempts, putts below zero, or 3-putts above holes played. | The app blocks the inconsistent round and explains which value is invalid. |
+| Enter a number outside supported limits | Extremely large, fractional, or decimal values are rejected or handled within documented numeric limits. | No overflow, division error, or misleading chart value occurs; invalid values are not saved. |
+| Enter 0 fairway, GIR, or bunker attempts | The app does not divide by zero and reports unavailable or 0.0% according to its implemented rule consistently. | No crash or `Infinity`/`NaN` result is displayed, and the behavior is documented. |
+| Enter a very long course or club name | The app constrains or safely displays the text. | Text does not break, overlap, truncate unpredictably, or corrupt layout and database data. |
+| Enter quotes, punctuation, or HTML-like text | The app stores and displays the text literally without executing formatting or code. | The text appears unchanged and no scripts or UI effects execute. |
+| Save the first round with no historical data | The app initializes empty historical sections safely. | Dashboard values use the first round, charts show one valid point, and no missing-data crash occurs. |
+| Open the app with no saved rounds or database records | The app creates or uses an empty database and displays a useful empty state. | The app starts without an error and prompts the user to enter a round. |
+| Corrupt or delete the SQLite database | The app handles unavailable or malformed storage according to a defined recovery behavior. | The app does not crash with an unhandled exception and reports that data is unavailable or recreates a clean database without claiming preserved data. |
+| Interrupt a save operation | The app does not leave duplicate, partial, or corrupted rounds. | Before and after database counts match, and an incomplete round cannot be reopened. |
+| Remove or rename the required logo asset | The app starts without a missing-resource crash. | A default fallback or omitted asset is handled gracefully. |
+| Repeatedly save, reopen, and update the same round | The app maintains stable counts and values. | Rounds are not duplicated, values update once, averages do not change unexpectedly, and each operation has a predictable database count. |
+| Confirm out-of-scope behavior | Live GPS, sensor integration, course mapping, social features, official handicaps, and swing analysis are not presented as implemented features. | Manual entry remains the only supported workflow and automated or social claims do not appear in the UI or documentation. |
+
+### Validation Success Criteria
+
+The app is considered to pass the validation plan when all core positive tests produce independent numerical results that match the formulas in Section 4, all five screens are reachable and populate from saved data, invalid and break-test cases are blocked or handled without crashes, and no out-of-scope feature is falsely represented as implemented.
