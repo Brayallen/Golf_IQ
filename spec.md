@@ -365,7 +365,7 @@ The app will be tested by entering known golf data, comparing every displayed ca
 The app is considered to pass the validation plan when all core positive tests produce independent numerical results that match the formulas in Section 4, all five screens are reachable and populate from saved data, invalid and break-test cases are blocked or handled without crashes, and no out-of-scope feature is falsely represented as implemented.
 
 
-## Team Responsibilities and Collaboration Plan
+## 10. Team Responsibilities and Collaboration Plan
 
 All team members will contribute to the development of GolfIQ through a shared GitHub repository. Each team member will be responsible for specific features while also participating in testing, troubleshooting, and overall project development.
 
