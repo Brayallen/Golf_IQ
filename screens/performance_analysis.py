@@ -7,6 +7,8 @@ from typing import Any
 
 import customtkinter as ctk
 
+from calculations.recommendations import generate_recommendations
+from calculations.statistics import calculate_statistics
 from database import Database
 from .performance_analysis_data import build_analysis_view
 
@@ -48,7 +50,10 @@ class PerformanceAnalysisScreen(ctk.CTkFrame):
         for child in self.content.winfo_children():
             child.destroy()
         self._chart_canvases = []
-        view = build_analysis_view(self.database.list_rounds(), self.database.get_club_distances())
+        rounds = self.database.list_rounds()
+        statistics = calculate_statistics(rounds)
+        recommendations = generate_recommendations(statistics)
+        view = build_analysis_view(rounds, self.database.get_club_distances())
         if view["is_empty"]:
             ctk.CTkLabel(
                 self.content,
@@ -58,9 +63,10 @@ class PerformanceAnalysisScreen(ctk.CTkFrame):
                 wraplength=720,
                 font=ctk.CTkFont(size=16),
             ).pack(fill="x", padx=12, pady=24)
-            self._recommendations_placeholder()
+            self._recommendations(recommendations)
             return
 
+        self._summary(view["metrics"])
         charts = list(view["charts"].values())
         if view["club_distances"]:
             charts.append({"title": "Club distance comparison", "unit": "yd", "clubs": view["club_distances"]})
@@ -89,7 +95,58 @@ class PerformanceAnalysisScreen(ctk.CTkFrame):
 
         self._trend_table(view["trends"])
         self._round_comparisons(view["comparisons"])
-        self._recommendations_placeholder()
+        self._recommendations(recommendations)
+
+    def _summary(self, metrics: dict[str, dict[str, Any]]) -> None:
+        card = ctk.CTkFrame(self.content, corner_radius=12)
+        card.pack(fill="x", padx=5, pady=6)
+        ctk.CTkLabel(card, text="Recorded performance", font=ctk.CTkFont(size=17, weight="bold")).pack(
+            anchor="w", padx=14, pady=(12, 4)
+        )
+        labels = (
+            ("Average score, 9 holes", "score_9_hole"),
+            ("Average score, 18 holes", "score_18_hole"),
+            ("18-hole-equivalent score", "score_18_hole_equivalent"),
+            ("Putts per 9-hole round", "putts_per_9_hole_round"),
+            ("Putts per 18-hole round", "putts_per_18_hole_round"),
+            ("Putts per hole", "putts_per_hole"),
+            ("Weighted driving average", "driving_average_yd"),
+            ("Fairway accuracy", "fairway_accuracy_pct"),
+            ("Greens in regulation", "gir_pct"),
+            ("Three-or-more-putt holes", "three_putt_pct"),
+            ("Penalty strokes per 9-hole round", "penalties_per_9_hole_round"),
+            ("Penalty strokes per 18-hole round", "penalties_per_18_hole_round"),
+            ("Penalties per 18-hole equivalent", "penalties_18_hole_equivalent"),
+            ("Up-and-down success", "up_and_down_pct"),
+            ("Sand-save success", "sand_save_pct"),
+        )
+        for label, key in labels:
+            metric = metrics.get(key, {})
+            value = metric.get("value")
+            unit = metric.get("unit", "")
+            display = self._format_metric(value, unit)
+            sample_size = metric.get("sample_size", 0)
+            sample_unit = metric.get("sample_unit", "observations")
+            ctk.CTkLabel(
+                card,
+                text=f"{label}: {display} · {sample_size} {sample_unit}",
+                anchor="w",
+            ).pack(fill="x", padx=18, pady=2)
+        ctk.CTkLabel(
+            card,
+            text="Stroke-reduction opportunities are descriptive and do not establish what caused a score to change.",
+            anchor="w", justify="left", wraplength=850,
+        ).pack(fill="x", padx=14, pady=(5, 12))
+
+    @staticmethod
+    def _format_metric(value: Any, unit: str) -> str:
+        if value is None:
+            return "N/A"
+        if unit == "%":
+            return f"{value:.1f}%"
+        if unit in ("yd", "ft"):
+            return f"{value:.1f} {unit}"
+        return f"{value:.1f} {unit}" if isinstance(value, float) else f"{value} {unit}".strip()
 
     @staticmethod
     def _draw_line_chart(canvas: tk.Canvas, chart: dict[str, Any]) -> None:
@@ -239,16 +296,29 @@ class PerformanceAnalysisScreen(ctk.CTkFrame):
             return f"{value:.1f} yd"
         return f"{value:.1f} {unit}"
 
-    def _recommendations_placeholder(self) -> None:
+    def _recommendations(self, result: dict[str, Any]) -> None:
         card = ctk.CTkFrame(self.content, corner_radius=12)
         card.pack(fill="x", padx=5, pady=6)
         ctk.CTkLabel(card, text="Improvement recommendations", font=ctk.CTkFont(size=17, weight="bold")).pack(
             anchor="w", padx=14, pady=(12, 4)
         )
+        for evaluation in result["evaluations"].values():
+            ctk.CTkLabel(
+                card,
+                text=(
+                    f"{evaluation['label']}: {evaluation['message']} · "
+                    f"{evaluation['value_display']} (threshold {evaluation['threshold_display']}; "
+                    f"{evaluation['sample_size']} {evaluation['sample_unit']})"
+                ),
+                anchor="w", justify="left", wraplength=850,
+            ).pack(fill="x", padx=16, pady=3)
+            practice = evaluation["practice_recommendation"]
+            if practice:
+                ctk.CTkLabel(card, text=practice, anchor="w", justify="left", wraplength=820).pack(
+                    fill="x", padx=28, pady=(0, 5)
+                )
         ctk.CTkLabel(
             card,
-            text="Recommendations will appear here when Brayden’s Improvement Coach module is available.",
-            anchor="w",
-            justify="left",
-            wraplength=850,
-        ).pack(anchor="w", padx=14, pady=(0, 12))
+            text="Recommendations use recorded values and minimum samples; categories are not ranked.",
+            anchor="w", wraplength=850,
+        ).pack(fill="x", padx=14, pady=(6, 12))
