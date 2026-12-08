@@ -222,6 +222,31 @@ def calculate_trends(rounds: Iterable[Round]) -> dict[str, dict[str, Any]]:
     return trends
 
 
+def calculate_observation_series(rounds: Iterable[Round]) -> dict[str, list[dict[str, Any]]]:
+    """Return chronologically ordered, valid per-round observations for charts.
+
+    Missing values and zero-denominator percentages are omitted metric-by-metric.
+    Each series keeps its own unit and dates; consumers should plot each metric
+    on its own scale instead of comparing unrelated measures.
+    """
+    records = _chronological(rounds)
+    series: dict[str, list[dict[str, Any]]] = {}
+    for metric_name, unit in TREND_UNITS.items():
+        observations: list[dict[str, Any]] = []
+        for round_record in records:
+            value = _round_observation(round_record, metric_name)
+            if value is None:
+                continue
+            observations.append({
+                "round_id": round_record.get("id"),
+                "round_date": round_record.get("round_date"),
+                "value": value,
+                "unit": unit,
+            })
+        series[metric_name] = observations
+    return series
+
+
 def summarize_club_distances(club_distances: Iterable[Round]) -> dict[str, dict[str, Any]]:
     """Expose separately maintained club profiles without inferring from rounds."""
     result: dict[str, dict[str, Any]] = {}
