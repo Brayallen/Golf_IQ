@@ -153,4 +153,4 @@ Statuses distinguish performed automated checks from unperformed GUI/manual test
 2. In an uninterrupted desktop session, verify all screens/navigation, hero image, charts, resizing, dropdowns, segmented controls, coach expand/collapse, empty/partial/full states, date presentation, and isolated-database record workflows.
 3. Perform physical mouse-wheel and trackpad checks; record device/platform and results rather than treating normalization tests as evidence.
 4. Verify long course-name display and literal unusual text at normal and narrow widths; exercise persistence/edit/delete and club-distance reopen behavior using temporary data.
-5. No commit or push has been made; wait for Brayden's approval before doing either.
+5. The earlier final-validation changes were pushed to `main` at `200b3d1`. This documentation revision is pending review and has not been committed or pushed.

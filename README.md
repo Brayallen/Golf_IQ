@@ -4,6 +4,19 @@ GolfIQ is a local desktop application for recording golf rounds, reviewing perfo
 
 The application uses Python, CustomTkinter, and SQLite. Round data and the separate club-distance profile are stored locally; no account or cloud sync is required. GolfIQ uses entered statistics and configurable thresholds; it does not provide official handicaps, live shot tracking, or swing diagnosis.
 
+## Problem GolfIQ solves
+
+Recreational golfers may keep scores without being able to see which parts of their game are consistently costing strokes. GolfIQ organizes manually recorded round statistics, calculates sample-aware trends and rates, and suggests relevant practice without treating missing data as zero or presenting unlike metrics as a ranking.
+
+## Features
+
+- Record, edit, review, and delete 9-hole and 18-hole rounds, including optional detailed statistics.
+- View recent rounds, score and putting summaries, driving and accuracy measures, greens in regulation, penalties, and short-game metrics.
+- Review chronological performance charts, trends, directional miss summaries, and contributing sample sizes.
+- Maintain average and longest club distances separately from round history.
+- Receive threshold-based, non-ranked practice recommendations and structured drills; optional handedness can tailor possible driving factors.
+- Keep records in a local SQLite database and create an in-app backup.
+
 ## Requirements and dependencies
 
 - Python 3.10 or later with Tkinter/Tcl-Tk available.
@@ -72,3 +85,11 @@ python -m pytest -q
 ```
 
 See [`validation-report.md`](./validation-report.md) for the Section 9 test matrix, automated results, and remaining manual verification items. Application records are stored locally; use the in-app database backup action before moving or replacing the database.
+
+## Known limitations and outstanding submission items
+
+- GolfIQ is single-user and local-only; it does not sync to a cloud service or import an external golf-statistics dataset.
+- Scores and measurements must be entered manually. Official handicap calculations, live GPS or shot tracking, course mapping, social features, and swing diagnosis are out of scope.
+- Recommendations and directional factors are practice guidance, not coaching diagnoses or causal explanations of a score.
+- The repository currently has no screenshots of the running application. At least two genuine application screenshots are required for submission; the bundled course photograph is not a screenshot.
+- The latest validation report marks interactive visual checks, window resizing, and physical mouse/trackpad scrolling as not yet verified.

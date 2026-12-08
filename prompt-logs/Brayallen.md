@@ -1527,3 +1527,33 @@
 **Files changed:** README.md, prompt-logs/dougjjenkins.md, prompt-logs/Brayallen.md
 
 **Completion update:** The integrated tree passed the complete suite (90 tests and 91 subtests), Python compilation, and `git diff --check`. Merge commit `d116325` was pushed to `origin/main` without force; both safety stashes remain untouched.
+
+## 2026-12-08 11:55 (local time)
+**Prompt:**
+> Read AGENTS.md, spec.md, and the relevant existing repository files. Pull the latest changes, check the
+> working tree, and record this prompt in my individual prompt log according to the repository instructions.
+> Review the complete repository, validation results, and final project assignment requirements. Prepare
+> final project documentation.
+> Update README.md at the root of the repository to include:
+> 1. Project name and description.
+> 2. The problem GolfIQ solves.
+> 3. Intended users.
+> 4. Application features.
+> 5. Step-by-step instructions for using the application.
+> 6. At least two actual screenshots of the working application.
+> 7. Required Python packages and installation instructions.
+> 8. The command required to launch the application.
+> 9. A report of each team member’s actual contributions.
+> 10. Links to outside resources and data sources used.
+> 11. Instructions for running validation tests.
+> 12. Any known limitations.
+> Update spec.md to accurately describe the implemented application. Retain the Validation Plan and
+> clearly document deviations from the original design.
+> Verify each teammate has an individual prompt log and Git history reflects individual contributions.
+> Do not fabricate screenshots, test results, contributions, resources, or completed functionality. Identify
+> missing information requiring human input.
+> Verify the repository contains everything required by the assignment. Show me completed documentation
+> and remaining submission requirements before committing and pushing.
+
+**Summary of response:** Added an explicit problem statement, feature list, and known limitations to the README, and documented implementation details, deviations, and the missing screenshot deliverable in the spec while retaining the Validation Plan. Verified the three individual prompt logs and commit history; no genuine application screenshots are tracked, so that submission requirement remains open for human input.
+**Files changed:** README.md, spec.md, validation-report.md, prompt-logs/Brayallen.md

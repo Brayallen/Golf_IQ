@@ -349,6 +349,19 @@ Golf_Performance_Tracker/
 
 The bundled hero image is Ryan Schreiber's “Hole 12 - Golden Bell” photograph, sourced from Flickr through Wikimedia Commons. The Commons file page identifies the image as CC BY 2.0, which permits sharing and adaptation with attribution, a license link, and notice of changes. GolfIQ crops the photograph proportionally at runtime; attribution and source links are recorded in `README.md`. The image is not an official Augusta National or Masters logo.
 
+### Implemented details, deviations, and outstanding submission items
+
+The following notes clarify differences between the original design descriptions and the inspected implementation:
+
+- **Wordmark and hero asset:** An earlier file-tree reference to `logo.png` does not match the application. The navigation wordmark is rendered as interface text, and the only bundled image asset is `assets/golf_header.jpg`, used as the Dashboard hero photograph with a forest-green fallback.
+- **Database location:** `Database()` defaults to `golf_data.db` relative to the process working directory. The runtime database is not a checked-in file under `database/`; it contains local user records and must not be committed.
+- **Date validation boundary:** The Enter New Round form enforces zero-padded `MM/DD/YY` input and converts it to ISO `YYYY-MM-DD`. The database API uses ISO dates for storage and can accept those canonical dates directly; the strict display/input format is enforced at the form boundary.
+- **Single-user scope:** The implementation is local SQLite storage with manually entered statistics. Cloud sync, external golf-statistics datasets, official handicap calculation, live GPS/shot tracking, course mapping, social features, and swing diagnosis remain out of scope.
+- **Screenshots:** The assignment requires at least two genuine screenshots of the working application, but none are currently tracked. `assets/golf_header.jpg` is a course photograph, not an application screenshot. Capture and add genuine screenshots after desktop validation.
+- **Manual verification:** Automated tests do not verify live widget rendering, window resizing, app-session workflows, or physical mouse/trackpad gestures. These checks remain outstanding as recorded in `validation-report.md`; they must not be treated as passed.
+
+No other intentional feature deviations were identified in this documentation review. The detailed intended behavior and acceptance cases remain in Sections 3–7 and the Validation Plan below.
+
 **Overall Development Objective:** Build a functional, easy-to-use desktop application that allows golfers to record their performance, analyze their statistics, and receive meaningful recommendations to improve their golf game.
 
 ## 9. Validation Plan
