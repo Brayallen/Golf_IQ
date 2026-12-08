@@ -299,42 +299,55 @@ Use backward-compatible SQLite migrations for directional miss counts, round-lev
 ```text
 Golf_Performance_Tracker/
 │
+├── [runtime] golf_data.db       # Created in the launch working directory; do not commit user data
 ├── app.py
 │
 ├── screens/
 │   ├── dashboard.py
+│   ├── dashboard_data.py
 │   ├── enter_round.py
 │   ├── club_distances.py
 │   ├── performance_analysis.py
-│   └── improvement_coach.py
+│   ├── performance_analysis_data.py
+│   ├── improvement_coach.py
+│   ├── chart_utils.py
+│   ├── date_format.py
+│   ├── hero_image.py
+│   └── theme.py
 │
 ├── database/
 │   ├── database.py
-│   └── golf_data.db
 │
 ├── calculations/
+│   ├── drills.py
 │   ├── statistics.py
 │   └── recommendations.py
 │
 ├── assets/
-│   └── logo.png
+│   └── golf_header.jpg
 │
+├── tests/
+│   └── ...
 └── requirements.txt
 ```
 
 **File descriptions:**
 
 - `app.py`: Starts the application and manages navigation between screens.
-- `dashboard.py`: Displays overall performance statistics.
+- `dashboard.py`: Displays Dashboard summaries, the responsive hero, and recent rounds; `dashboard_data.py` prepares its metric values.
 - `enter_round.py`: Allows users to enter and save golf round statistics.
 - `club_distances.py`: Stores and displays individual club distances.
-- `performance_analysis.py`: Calculates statistics and generates charts.
-- `improvement_coach.py`: Generates personalized improvement recommendations.
+- `performance_analysis.py`: Renders analysis panels and charts; `performance_analysis_data.py` assembles their data.
+- `improvement_coach.py`: Displays personalized recommendations and practice drills supplied by the calculation modules.
 - `database.py`: Manages the SQLite database and saves rounds and the club-distance profile.
-- `golf_data.db`: Stores recorded rounds and club distances; performance summaries are calculated from those records.
+- `golf_data.db`: Runtime SQLite data file created in the application's launch working directory. It contains recorded rounds and club distances; it is user data and must not be committed.
+- `assets/golf_header.jpg`: Dashboard hero photograph, attributed in `README.md` and used under CC BY 2.0. The GolfIQ wordmark is rendered as interface text; there is no separate `logo.png` asset.
 - `statistics.py`: Contains formulas and statistical calculations.
 - `recommendations.py`: Contains the threshold-based logic used to suggest improvements.
 - `requirements.txt`: Lists the Python packages required to run the application.
+- `date_format.py`: Parses and formats user-facing dates while preserving ISO values for database storage and sorting.
+
+The bundled hero image is Ryan Schreiber's “Hole 12 - Golden Bell” photograph, sourced from Flickr through Wikimedia Commons. The Commons file page identifies the image as CC BY 2.0, which permits sharing and adaptation with attribution, a license link, and notice of changes. GolfIQ crops the photograph proportionally at runtime; attribution and source links are recorded in `README.md`. The image is not an official Augusta National or Masters logo.
 
 **Overall Development Objective:** Build a functional, easy-to-use desktop application that allows golfers to record their performance, analyze their statistics, and receive meaningful recommendations to improve their golf game.
 
@@ -401,7 +414,7 @@ The app will be tested by entering known golf data, comparing every displayed ca
 | Open the app with no saved rounds or database records | The app creates or uses an empty database and displays a useful empty state. | The app starts without an error and prompts the user to enter a round. |
 | Corrupt or delete the SQLite database | The app handles unavailable or malformed storage according to a defined recovery behavior. | The app does not crash with an unhandled exception and reports that data is unavailable or recreates a clean database without claiming preserved data. |
 | Interrupt a save operation | The app does not leave duplicate, partial, or corrupted rounds. | Before and after database counts match, and an incomplete round cannot be reopened. |
-| Remove or rename the required logo asset | The app starts without a missing-resource crash. | A default fallback or omitted asset is handled gracefully. |
+| Remove or rename `assets/golf_header.jpg` | The app starts without a missing-resource crash and the Dashboard hero uses its forest-green fallback. | Automated image-loader tests cover missing/unreadable hero images; no separate logo asset is required because the wordmark is rendered as text. |
 | Repeatedly save, reopen, and update the same round | The app maintains stable counts and values. | Rounds are not duplicated, values update once, averages do not change unexpectedly, and each operation has a predictable database count. |
 | Confirm out-of-scope behavior | Live GPS, sensor integration, course mapping, social features, official handicaps, and swing analysis are not presented as implemented features. | Manual entry remains the only supported workflow and automated or social claims do not appear in the UI or documentation. |
 
@@ -441,6 +454,14 @@ All members will use VS Code and their individual GitHub accounts to make change
 - Develop the improvement recommendation system.
 - Create personalized practice recommendations based on performance statistics.
 - Test recommendation accuracy and functionality.
+
+### Recorded implementation contributions
+
+The following summaries are based on authored commits in this repository and the corresponding individual prompt logs; the assignment responsibilities above describe ownership areas and are not claims of exclusive authorship.
+
+- **Doug Jenkins:** Dashboard and Performance Analysis work, shared statistics/trend and chart integration, and validation documentation (including commits `c0720d8`, `498bb36`, `8f4a211`, and `f140cd9`).
+- **Robert Coffie:** Round-entry and SQLite persistence/validation work, including database, CRUD, and form validation changes (including commits `4b9ad4b` and `b84ddfd`).
+- **Brayden Allen:** Club-distance and Improvement Coach/recommendation work, shared layout/theme integration, and Dashboard hero/date/chart/scrolling improvements (including commits `a74aeaa`, `9a310fd`, and `251cb47`).
 
 ### Shared Team Responsibilities
 

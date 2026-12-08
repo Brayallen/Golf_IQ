@@ -16,6 +16,35 @@ from .performance_analysis_data import build_analysis_view
 from .theme import COLORS, CORNER_RADIUS, FONT_SIZES, SPACE, ScrollableFrame, font
 
 
+ANALYSIS_CATEGORY_METRICS = (
+    (
+        "Scoring",
+        (("Average score · 9 holes", "score_9_hole"), ("Average score · 18 holes", "score_18_hole")),
+    ),
+    (
+        "Putting",
+        (
+            ("Putts · 9-hole rounds", "putts_per_9_hole_round"),
+            ("Putts · 18-hole rounds", "putts_per_18_hole_round"),
+            ("Three-or-more-putt rate", "three_putt_pct"),
+            ("Three-or-more-putt holes", "three_plus_putt_holes"),
+        ),
+    ),
+    ("Driving", (("Weighted driving average", "driving_average_yd"),)),
+    ("Approach", (("Greens in regulation", "gir_pct"),)),
+    ("Short Game", (("Up-and-down success", "up_and_down_pct"),)),
+    ("Bunker Play", (("Sand-save success", "sand_save_pct"),)),
+    (
+        "Penalties",
+        (
+            ("Penalties · 9-hole rounds", "penalties_per_9_hole_round"),
+            ("Penalties · 18-hole rounds", "penalties_per_18_hole_round"),
+            ("Penalties · 18-hole equivalent", "penalties_18_hole_equivalent"),
+        ),
+    ),
+)
+
+
 class PerformanceAnalysisScreen(ctk.CTkFrame):
     """Shows independent metric series, comparisons, and trend windows."""
 
@@ -167,21 +196,12 @@ class PerformanceAnalysisScreen(ctk.CTkFrame):
                 column=index % 2,
             )
 
-        categories = (
-            ("Scoring", (("Average score · 9 holes", "score_9_hole"), ("Average score · 18 holes", "score_18_hole"))),
-            ("Putting", (("Putts · 9-hole rounds", "putts_per_9_hole_round"), ("Putts · 18-hole rounds", "putts_per_18_hole_round"), ("Three-or-more-putt holes", "three_putt_pct"))),
-            ("Driving", (("Weighted driving average", "driving_average_yd"),)),
-            ("Approach", (("Greens in regulation", "gir_pct"),)),
-            ("Short Game", (("Up-and-down success", "up_and_down_pct"),)),
-            ("Bunker Play", (("Sand-save success", "sand_save_pct"),)),
-            ("Penalties", (("Penalties · 9-hole rounds", "penalties_per_9_hole_round"), ("Penalties · 18-hole rounds", "penalties_per_18_hole_round"), ("Penalties · 18-hole equivalent", "penalties_18_hole_equivalent"))),
-        )
         self._section_heading(self.content, "By category")
         category_grid = ctk.CTkFrame(self.content, fg_color="transparent")
         category_grid.pack(fill="x", pady=(0, SPACE["md"]))
         for column in range(2):
             category_grid.grid_columnconfigure(column, weight=1, uniform="analysis_categories")
-        for index, (title, items) in enumerate(categories):
+        for index, (title, items) in enumerate(ANALYSIS_CATEGORY_METRICS):
             self._metric_group(
                 category_grid,
                 title,

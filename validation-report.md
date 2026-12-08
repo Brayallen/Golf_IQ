@@ -1,13 +1,15 @@
 # GolfIQ Validation Report
 
 **Review date:** 2026-12-08 (local time)
-**Branch:** `main`; the conflict-side report recorded `251cb47` as synchronized with `origin/main`
+**Original review branch:** `main` at `251cb47`
 **Reviewer:** Doug Jenkins
+
+**Follow-up by Brayden Allen:** Began at `f140cd9`. During final validation, `origin/main` advanced by three commits; `main` was safely fast-forwarded to `dd7fc4b` and the local changes were restored with upstream report edits preserved. Follow-up results below supplement the original findings; the earlier review's observations are retained as historical results.
 
 ## Scope and execution
 
 - Read `AGENTS.md`, the complete `spec.md` including Section 9, and the main application, database, date-formatting, statistics, and project documentation files.
-- Pull history differs between the two report versions: this review turn could not access `.git/FETCH_HEAD`; the incoming conflict-side report records a successful pull at `251cb47`. Confirm remote state with a fresh pull before relying on either snapshot.
+- Pull history differed between the two original report versions: the original review could not access `.git/FETCH_HEAD`; the incoming conflict-side report recorded a successful pull at `251cb47`. A fresh pull during this follow-up verified the current remote state before changes were finalized.
 - Working tree before this review: only `prompt-logs/dougjjenkins.md` was modified. That pre-existing local prompt log was preserved.
 - `pytest -q` could not start because `pytest` is not installed in the selected Python environment. `python3 -m pytest -q` confirmed the same (`No module named pytest`).
 - Ran the repository's tests using `python3 -m unittest discover -v`: **88 tests passed, 0 failed**.
@@ -17,6 +19,7 @@
 
 | Test name / area actually run | Expected result | Actual result | Status | Issues identified |
 |---|---|---|---|---|
+| `.venv/bin/python -m pytest -q` (follow-up full suite) | Existing and new automated tests complete successfully. | 90 tests passed; 91 subtests passed. | PASS | Automated tests do not establish interactive GUI behavior. |
 | `python3 -m unittest discover -v` (complete discovered suite) | Existing automated tests complete successfully. | 88 tests ran; all passed. | PASS | This is unit/integration coverage, not proof of full interactive GUI behavior. |
 | `test_calendar_validation_including_leap_years`, `test_only_zero_padded_two_digit_dates_are_accepted`, `test_two_digit_years_map_to_2000_through_2099`, date display/ISO persistence tests | Accepted dates validate, normalize and persist correctly; invalid formats/dates are rejected. | All date-format and entry-date tests passed in the full suite. | PASS | Interactive error presentation not checked. |
 | `test_section_9_18_hole_score_average`, `test_section_9_known_calculation_examples`, `test_mixed_length_score_normalization`, dashboard known-data tests | Known score, putting, weighted-drive, fairway, GIR, short-game and penalty calculations match independent results. | Calculation and dashboard-data tests passed. | PASS | No live dashboard rendering check. |
@@ -80,19 +83,19 @@ Statuses distinguish performed automated checks from unperformed GUI/manual test
 | Score below holes | Reject score less than hole count. | Database and entry validation tests passed. | PASS — automated | None identified in covered paths. |
 | Invalid numeric formats or magnitudes | Reject fractional counts/non-finite values and accept decimal distances. | Numeric validation tests passed. | PASS — automated | Extremely large-but-finite values not separately exercised across every chart. |
 | Zero fairway opportunities or bunker visits | Avoid division errors and show N/A. | Zero-denominator calculation and recommendation tests passed. | PASS — automated | UI rendering of N/A not checked. |
-| Very long course or club name | Safely constrain/display long values. | No direct long-name layout test was found or run. | NOT RUN — needs test | Add a GUI/layout test or verify manually; possible clipping risk unknown. |
-| Quotes, punctuation or HTML-like text | Store and display literally. | No direct text-rendering test was found or run. | NOT RUN — needs test | Verify entry and display paths; Tkinter does not interpret HTML, but this workflow remains untested. |
+| Very long course or club name | Safely constrain/display long values. | New test `test_recent_round_summary_preserves_literal_course_text_and_wraps_to_row` passed as part of the full suite. It verifies the complete long literal summary and calculated wrap-width helper, not actual CustomTkinter rendering. | PARTIAL — automated helper only | Verify complete text display and no clipping/overflow at normal and narrow window sizes; long club-name display remains untested. |
+| Quotes, punctuation or HTML-like text | Store and display literally. | The same Dashboard summary helper test passed for quotes, `&`, and `<b>` text. | PARTIAL — automated helper only | Database storage and visible UI rendering of unusual names have not been manually verified. |
 | First round with optional statistics omitted | Safe historical state; no missing-as-zero behavior. | Empty/unavailable dashboard and null/zero tests passed. | PARTIAL — automated | Save and render such a round through the UI. |
 | Empty database launch | Start cleanly and show useful empty state. | Empty data dashboard test passed; app launch not performed. | PARTIAL — automated | Confirm actual app startup with empty database. |
 | Corrupt or deleted SQLite database | Defined recovery/error behavior without falsely claiming preserved data. | Corrupt database reporting test passed. | PASS — automated | Deleted-file recreation behavior not separately verified through app launch. |
 | Interrupt save operation | No partial or duplicate records. | Transaction rollback and idempotence tests passed. | PASS — automated | Forced interruption tested only at database/API test boundary. |
-| Remove/rename required logo asset | Startup handles absent asset gracefully. | Hero missing-image fallback test passed. | PASS — automated | Actual app startup with missing asset not tested. |
+| Remove/rename `assets/golf_header.jpg` | Startup handles absent hero image gracefully. | `test_missing_or_unreadable_image_uses_fallback` passed in the full suite; no separate logo file is required. | PASS — automated helper | Actual app startup with missing image not tested. |
 | Repeatedly save/reopen/update same round | Stable counts and values; no duplicate/stale aggregates. | Idempotence, CRUD and refresh integration tests passed. | PASS — automated | Multi-session UI scenario remains unverified. |
 | Confirm out-of-scope behavior | No unsupported GPS/social/handicap/swing analysis claims. | Source/documentation were reviewed; no automated claim audit run. | PARTIAL — review | Manually review every visible screen and README copy. |
 
 ## Specification differences and issues
 
-1. **Python environment:** The documented pytest command does not run in the selected environment because `pytest` is unavailable. The full discovered suite does run with `unittest` and passes. Install project dependencies (including pytest if it is the required runner) in the intended virtual environment, then rerun the documented command.
+1. **Python environment (historical issue resolved for this follow-up):** Pytest was unavailable in the environment used for the original report. The follow-up `.venv/bin/python -m pytest -q` completed successfully with 90 tests and 91 subtests.
 2. **Acceptance verification remains incomplete:** GUI startup, all-five-screen end-to-end flow, actual responsive rendering, physical trackpad/mouse interactions, actual app-session close/reopen, and several text/break scenarios were not performed. No full-app pass should be claimed until those are manually checked.
 3. **Potential spec/code date parsing mismatch:** The database storage validator accepts ISO dates, while form parsing is responsible for the specified `MM/DD/YY` input. This is consistent with internal ISO storage, but a direct database call can accept ISO input. Decide whether the strict input format is a UI-only rule (current architecture) or a storage-boundary rule and document/test that boundary.
 4. **No confirmed functional defect found in the automated suite.** The report records untested areas as not run rather than passing them.
@@ -104,3 +107,50 @@ Statuses distinguish performed automated checks from unperformed GUI/manual test
 - Install dependencies in the project environment and run both the documented pytest command and `unittest` suite.
 - Route fixes to the responsible owner from `spec.md`: Dashboard/Performance Analysis to Doug Jenkins; round entry/database to Robert Coffie; Club Distances/Improvement Coach to Brayden Allen. No teammate files were edited as part of this review.
 - Review this report and proposed follow-ups before authorizing any implementation changes. No commit or push was made.
+
+## Follow-up documentation and submission review
+
+### Follow-up scope and results
+
+- Confirmed `main` is synchronized with `origin/main` at `dd7fc4b`. Existing teammate changes and the original validation findings were preserved.
+- Corrected the Performance Analysis putting-category mappings: “Three-or-more-putt rate” uses `three_putt_pct` and `%`; “Three-or-more-putt holes” uses `three_plus_putt_holes` and a whole-hole count. Both use the same recorded putting-distribution contributor population; the percentage denominator remains recorded distribution holes. Dashboard terminology is consistent.
+- Added responsive wrapping for complete recent-round summaries on the Dashboard. A focused test checks a long literal summary (including quotes and HTML-like text) and the wrap-width helper. This does not substitute for checking actual widget rendering.
+- Updated the README and spec to describe the actual runtime database location, modules, asset/wordmark, user workflows, dependencies, and commit/log-supported team contributions.
+- Full suite: `.venv/bin/python -m pytest -q` — **90 tests passed; 91 subtests passed**. The regressions for the metric mapping/format and long summary/wrap helper passed.
+- `.venv/bin/python -m compileall -q app.py screens database calculations tests` completed successfully.
+- `git diff --check` was rerun on the final worktree and passed.
+- The final test and compilation commands emitted no warnings; remaining concerns are unverified interactive behaviors and the missing screenshot deliverable, not new automated warnings.
+- Tried to interact with GolfIQ through the existing VS Code window. Two UI actions were interrupted because user input was detected in VS Code. No app screen or data workflow was completed, no screenshots were captured, and no test database or user data was changed.
+- Physical mouse-wheel and trackpad gestures have not been tested.
+
+### Documentation and asset review
+
+- **README:** Now covers application purpose, intended recreational-golfer users, installation/startup, dependencies, screen usage, local persistence, dates, contributors, image attribution, and test/report links.
+- **Spec:** The project tree and component descriptions match the implemented modules, runtime-created launch-directory database, actual `golf_header.jpg`, and wordmark rendered as text. The Section 9 asset case refers to the hero image rather than the nonexistent `logo.png`.
+- **Image licensing:** The Wikimedia Commons file page identifies Ryan Schreiber's “Hole 12 - Golden Bell,” links the Flickr source, and lists CC BY 2.0. README records attribution, source/license links, and the runtime crop. This verifies the license record presented by Commons; it is not independent confirmation from the photographer or a legal opinion. If direct chain-of-title evidence is required by the course, confirm with the rights holder/course staff or replace the photo with an asset whose permissions are directly documented.
+- **Screenshots:** No genuine screenshots of the working application are present. The README explicitly flags the requirement for at least two current application screenshots as outstanding. This remains a submission blocker until captured and added.
+- **Contributions:** Summaries are based on authored commits and individual logs; no teammate's prompt log was changed.
+
+### Updated Section 9 results and remaining checks
+
+| Test name | Expected result | Actual result | Status | Issues identified |
+|---|---|---|---|---|
+| Full automated suite (`.venv/bin/python -m pytest -q`) | Existing assertions and new regressions pass. | 90 tests passed; 91 subtests passed. | PASS — automated | Does not establish GUI behavior. |
+| Putting rate/count label, value, unit, and sample | Rate maps to a percentage over recorded distribution holes; count maps to a whole-hole count over the same contributor population. | Regression test verifies Dashboard/Analysis terminology, keys, `%` formatting (`16.7%`), and count formatting (`3 holes`). Statistical calculations were unchanged. | PASS — automated mapping/format | Actual widget rendering remains unverified. |
+| Long Dashboard course name | Complete literal name remains readable at normal and narrow widths without horizontal overflow. | Long literal summary and calculated wrap-width helper test passed. | PARTIAL — automated helper | Actual widget geometry, wrapping, and narrow-window behavior were not observed; long club-name display remains untested. |
+| Quotes, punctuation, and HTML-like course text | Text is stored and shown literally and safely. | Pure summary helper test passed for quotes, `&`, and `<b>` text. | PARTIAL — automated helper | Database persistence and actual visible UI rendering were not manually verified. |
+| Python compilation | Application and test modules compile. | `compileall` completed successfully. | PASS — automated | None identified. |
+| Final diff whitespace check | No whitespace errors in the completed changes. | `git diff --check` completed successfully after the final report/log additions. | PASS — automated | None identified. |
+| Launch and navigate all five screens | App starts and each navigation item renders its destination. | Not completed; UI actions were interrupted by user input in VS Code. | NOT RUN — manual | Needs an uninterrupted desktop session and isolated database. |
+| Enter, edit, delete, reopen, and reject invalid records | Workflows persist and validate without touching existing user data. | Automated persistence/validation tests passed, but no GUI lifecycle was performed. | PARTIAL — automated only | Manually verify with an isolated temporary database. |
+| Visible dates and strict date input | All user-facing dates are `MM/DD/YY`, input presents that format, and ISO storage/sorting remains correct. | Automated date parsing, formatting, storage, and sorting tests passed in the full suite; visible controls were not inspected. | PARTIAL — automated only | Inspect date field and all five screens manually. |
+| Physical trackpad/mouse-wheel scrolling across pages/widgets | Active page scrolls after navigation without interfering with controls. | Wheel-delta normalization tests passed; physical gestures and nested-widget behavior were not performed. | NOT RUN — manual | Unit tests are not physical gesture verification. |
+| Two current application screenshots | At least two screenshots show the functioning GolfIQ UI. | No application screenshots are included. | FAIL — submission requirement outstanding | Capture and include genuine screenshots after manual validation. |
+
+### Current next actions
+
+1. Capture two actual screenshots from a working application and include them in the README/submission.
+2. In an uninterrupted desktop session, verify all screens/navigation, hero image, charts, resizing, dropdowns, segmented controls, coach expand/collapse, empty/partial/full states, date presentation, and isolated-database record workflows.
+3. Perform physical mouse-wheel and trackpad checks; record device/platform and results rather than treating normalization tests as evidence.
+4. Verify long course-name display and literal unusual text at normal and narrow widths; exercise persistence/edit/delete and club-distance reopen behavior using temporary data.
+5. No commit or push has been made; wait for Brayden's approval before doing either.

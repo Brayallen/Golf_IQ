@@ -1,8 +1,22 @@
 # GolfIQ
 
-GolfIQ is a local desktop application for recording golf rounds, reviewing performance statistics, maintaining a personal club-distance profile, and choosing practice recommendations. It uses Python, CustomTkinter, and SQLite; round data stays in the local `golf_data.db` database.
+GolfIQ is a local desktop application for recording golf rounds, reviewing performance statistics, maintaining a personal club-distance profile, and choosing practice recommendations. It is designed for beginner and intermediate recreational golfers who want to understand their game and choose useful practice areas.
 
-## Run the application
+The application uses Python, CustomTkinter, and SQLite. Round data and the separate club-distance profile are stored locally; no account or cloud sync is required.
+
+## Requirements and dependencies
+
+- Python 3.10 or later with Tkinter/Tcl-Tk available.
+- [CustomTkinter](https://pypi.org/project/customtkinter/) version 5.2 or later.
+- [Pillow](https://pypi.org/project/pillow/) version 10 or later for the Dashboard photograph.
+- SQLite is accessed through Python's standard-library `sqlite3` module.
+- [pytest](https://pypi.org/project/pytest/) is used to run the automated test suite; install it separately with `python -m pip install pytest`.
+
+The Python package dependencies are listed in [`requirements.txt`](./requirements.txt).
+
+## Installation and startup
+
+From the repository root:
 
 ```sh
 python3 -m venv .venv
@@ -11,22 +25,44 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-GolfIQ includes five screens: Dashboard, Enter New Round, Club Distances, Performance Analysis, and Improvement Coach. The Dashboard and analysis charts use saved data; club distances remain a separately maintained profile. Distances are shown in yards (yd) or feet (ft), as applicable.
+GolfIQ opens to the Dashboard. The application creates `golf_data.db` in the current launch working directory. Back up or copy this database while the app is closed, or use the in-app backup action. Do not commit the database: it contains local user records.
 
-## Dates
+## How to use GolfIQ
 
-Enter dates only as zero-padded `MM/DD/YY`. Two-digit years are interpreted as 2000–2099 (`26` means 2026). Invalid calendar dates, including February 29 in a non-leap year, are rejected. Round dates are stored internally as ISO dates for compatibility and chronological sorting, while screens display `MM/DD/YY`.
+1. Use the left navigation to open Dashboard, Enter New Round, Club Distances, Performance Analysis, or Improvement Coach.
+2. On **Enter New Round**, enter the round date as zero-padded `MM/DD/YY`, choose 9 or 18 holes, and enter the gross score. Other statistics are optional. Save the round; use **Round History** to edit or delete saved rounds or create a verified SQLite backup.
+3. On **Club Distances**, enter an average and/or longest distance for each listed club. Distances are in yards (yd) and are stored separately from round history.
+4. On **Performance Analysis**, review metric-specific charts, historical comparisons, trends, and sample-aware recommendations.
+5. On **Improvement Coach**, review threshold-based, non-ranked practice areas. Handedness is optional and is used only to tailor possible driving factors; recommendation cards can be expanded independently or with **Expand All** and **Collapse All**.
 
-## Dashboard image
+GolfIQ distinguishes blank values from recorded zero. It calculates summaries from saved records, shows unavailable ratios as N/A, and displays dates as `MM/DD/YY` while retaining ISO `YYYY-MM-DD` dates in SQLite.
 
-The Dashboard loads `assets/golf_header.jpg` relative to the application files and uses a forest-green fallback if the image is unavailable or cannot be read. The hero combines a proportionally cropped photograph with a solid forest-green information panel beneath it. Only the photograph's top corners are rounded; it has no gradient overlay or text over the image. The panel displays the live round count and most recent date, and stacks the statistics at narrow widths. The bundled image is Ryan Schreiber's [“Hole 12 - Golden Bell” photograph](https://commons.wikimedia.org/wiki/File:Hole_12_-_Golden_Bell_(17070604070).jpg), originally published on [Flickr](https://www.flickr.com/photos/ryanschreiber/17070604070/), under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Attribution: Ryan Schreiber, “Hole 12 - Golden Bell,” Flickr / Wikimedia Commons, CC BY 2.0; crop applied at runtime. GolfIQ is not affiliated with Augusta National Golf Club or the Masters and does not use their official logos.
+## Dashboard image and attribution
 
-## Scrolling and validation
+The Dashboard loads `assets/golf_header.jpg` relative to the application files and uses a forest-green fallback if the photograph is unavailable or cannot be read. The rounded hero places a proportionally cropped photograph above a solid forest-green information panel; the panel reflows at narrower widths.
 
-The five screens support trackpad or mouse-wheel scrolling over active scrollable content while retaining manual scrollbars. Historical line charts use padded axes, labeled ticks, subtle gridlines, and date labels that adapt to the available width. Run the automated suite with:
+The bundled image is Ryan Schreiber's “Hole 12 - Golden Bell” photograph. The [Wikimedia Commons file page](https://commons.wikimedia.org/wiki/File:Hole_12_-_Golden_Bell_(17070604070).jpg) identifies Ryan Schreiber as the author, links the original [Flickr source](https://www.flickr.com/photos/ryanschreiber/17070604070/), and lists the image under [Creative Commons Attribution 2.0 Generic (CC BY 2.0)](https://creativecommons.org/licenses/by/2.0/). The Commons license record was checked on 2026-12-08; CC BY 2.0 permits sharing and adaptation with appropriate credit, a license link, and an indication of changes. GolfIQ applies a proportional crop at runtime. GolfIQ is not affiliated with Augusta National Golf Club or the Masters and does not use their official logos.
+
+The GolfIQ navigation wordmark is rendered as interface text; the repository contains no separate `logo.png`.
+
+## Screenshots
+
+**Submission item still outstanding:** the repository does not yet contain screenshots captured from a current, working GolfIQ session. Add at least two genuine application screenshots (recommended: Dashboard and Enter New Round or Improvement Coach) after desktop validation. Do not substitute the bundled course photograph for an application screenshot.
+
+## Team contributions
+
+The summaries below are based on authored repository commits and individual prompt logs; they describe recorded contributions, not exclusive ownership.
+
+- **Doug Jenkins:** Dashboard and Performance Analysis, statistics/trends and chart integration, and validation documentation (commits include `c0720d8`, `498bb36`, `8f4a211`, and `f140cd9`).
+- **Robert Coffie:** Round entry, SQLite persistence and validation, CRUD/migration work, and related tests (commits include `4b9ad4b` and `b84ddfd`).
+- **Brayden Allen:** Club Distances, Improvement Coach/recommendations/drills, shared layout/theme integration, and Dashboard hero/date/chart/scrolling improvements (commits include `a74aeaa`, `9a310fd`, and `251cb47`).
+
+## Validation
+
+Run the automated test suite from the repository root:
 
 ```sh
 python -m pytest -q
 ```
 
-Application records are stored locally. Use the in-app database backup action before moving or replacing the database.
+See [`validation-report.md`](./validation-report.md) for the Section 9 test matrix, automated results, and remaining manual verification items.

@@ -31,6 +31,23 @@ PRIMARY_METRICS = (
     ("Putts per hole", "putts_per_hole", False),
 )
 
+RECENT_ROUND_DATE_WIDTH = 116
+
+
+def recent_round_summary(round_record: dict[str, Any]) -> str:
+    """Return the full literal round summary, including its optional course name."""
+    course = f" · {round_record['course_name']}" if round_record.get("course_name") else ""
+    return (
+        f"{round_record['holes_played']} holes · "
+        f"{round_record['gross_score']} strokes{course}"
+    )
+
+
+def recent_round_summary_wraplength(row_width: int) -> int:
+    """Reserve room for the date column and wrap the rest within the row."""
+    return max(1, row_width - RECENT_ROUND_DATE_WIDTH)
+
+
 CATEGORY_METRICS = (
     (
         "Scoring",
@@ -635,7 +652,6 @@ class DashboardScreen(ctk.CTkFrame):
         )
         card.pack(fill="x", padx=6, pady=(0, SPACE["md"]))
         for round_record in rounds:
-            course = f" · {round_record['course_name']}" if round_record.get("course_name") else ""
             row = ctk.CTkFrame(card, fg_color=COLORS["white"])
             row.pack(fill="x", padx=SPACE["md"], pady=SPACE["xs"])
             ctk.CTkLabel(
@@ -646,13 +662,22 @@ class DashboardScreen(ctk.CTkFrame):
                 width=100,
                 anchor="w",
             ).pack(side="left", padx=(SPACE["xs"], SPACE["md"]), pady=SPACE["sm"])
-            ctk.CTkLabel(
+            summary_label = ctk.CTkLabel(
                 row,
-                text=f"{round_record['holes_played']} holes · {round_record['gross_score']} strokes{course}",
+                text=recent_round_summary(round_record),
                 text_color=COLORS["charcoal"],
                 anchor="w",
                 justify="left",
-            ).pack(side="left", fill="x", expand=True, pady=SPACE["sm"])
+                wraplength=480,
+            )
+            summary_label.pack(side="left", fill="x", expand=True, pady=SPACE["sm"])
+            row.bind(
+                "<Configure>",
+                lambda event, label=summary_label: label.configure(
+                    wraplength=recent_round_summary_wraplength(event.width)
+                ),
+                add="+",
+            )
 
     def _coach_preview(self, recommendations: dict[str, Any]) -> None:
         self._section_heading(self.content, "Practice focus")

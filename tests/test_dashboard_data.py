@@ -5,10 +5,26 @@ import unittest
 from pathlib import Path
 
 from database import Database
+from screens.dashboard import recent_round_summary, recent_round_summary_wraplength
 from screens.dashboard_data import build_dashboard_view, format_metric, sample_text
 
 
 class DashboardDataTests(unittest.TestCase):
+    def test_recent_round_summary_preserves_literal_course_text_and_wraps_to_row(self):
+        course_name = "North 'Course' <b>& " + ("long-name " * 700)
+        summary = recent_round_summary({
+            "holes_played": 18,
+            "gross_score": 90,
+            "course_name": course_name,
+        })
+
+        self.assertIn(course_name, summary)
+        self.assertEqual(
+            recent_round_summary_wraplength(640),
+            640 - 116,
+        )
+        self.assertEqual(recent_round_summary_wraplength(100), 1)
+
     def test_empty_state_and_unavailable_format(self):
         view = build_dashboard_view([])
         self.assertTrue(view["is_empty"])

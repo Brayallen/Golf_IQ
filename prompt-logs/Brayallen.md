@@ -1301,3 +1301,204 @@
 
 **Summary of response:** Replaced the segmented control’s single-color text with equal-width buttons that use the requested selected, unselected, and hover colors; styled both dropdown popups with readable forest/fairway backgrounds and white text. Audited all app buttons: their existing palette text/background combinations already provide strong contrast. The full suite passed (88 tests, 91 subtests), compilation and Pylance diagnostics passed; no commit or push was made.
 **Files changed:** screens/enter_round.py, screens/improvement_coach.py, spec.md, prompt-logs/Brayallen.md
+
+## 2026-12-08 11:24 (local time)
+**Prompt:**
+> Read AGENTS.md, spec.md, and the relevant existing repository files. Pull the latest changes, check the
+> working tree, and record this prompt in my individual prompt log according to the repository instructions.
+> Review the complete application against every requirement in spec.md. Run existing automated tests
+> and applicable positive, negative, and break tests in Section 9.
+> Create a validation report containing test name, expected result, actual result, pass/fail status, and issues
+> identified.
+> Verify all five screens work together, calculations are accurate, data persists, invalid inputs are handled
+> correctly, and recommendations follow the specified thresholds.
+> Identify differences between the specification and implemented application.
+> Do not mark a test as passed unless it has actually been performed. Clearly distinguish automated tests,
+> manually performed tests, and tests still requiring human verification.
+> Do not overwrite another teammate's work. Identify issues and coordinate fixes with the responsible team
+> member.
+> Explain remaining problems and recommend next steps. Show me the results and proposed changes for
+> review before committing and pushing.
+
+**Summary of response:** Pulled the up-to-date `main` branch, confirmed the initial worktree was clean, and ran all existing tests (88 tests and 91 subtests passed) plus an isolated in-memory boundary check. Created a Section 9 validation report that separates automated results from UI checks still requiring a human, and documented two proposed Dashboard/Performance Analysis fixes and the spec's asset-name conflict; no teammate code was changed and nothing was committed or pushed.
+**Files changed:** validation-report.md, prompt-logs/Brayallen.md
+
+## 2026-12-08 11:43 (local time)
+**Prompt:**
+> Complete the final GolfIQ UI corrections, validation, and documentation review in preparation for our final project submission.
+>
+> Before making changes, read AGENTS.md, spec.md, README.md, validation-report.md, and the existing implementation. Check Git status and safely pull the latest main branch. Preserve all existing team contributions and functionality.
+>
+> ## 1. Correct Performance Analysis metric labeling
+> The final validation review identified an issue in performance_analysis.py where a percentage is labeled "Three-or-more-putt holes."
+>
+> - Change the label to "Three-or-more-putt rate" if the displayed value is a percentage.
+> - If displaying the actual number of holes, use the appropriate count metric instead.
+> - Ensure the label, numerical value, units, and contributing sample are consistent.
+> - Preserve the existing statistical calculations.
+> - Verify that the Dashboard and Performance Analysis pages use consistent terminology.
+>
+> ## 2. Correct long course name formatting
+> The final validation review identified that dashboard.py displays course names without an explicit wrapping or display constraint.
+>
+> - Implement appropriate text wrapping or responsive display constraints for long course names.
+> - Ensure long course names do not cause overlapping widgets, clipped text, horizontal overflow, or distorted card layouts.
+> - Verify behavior at normal and narrow window sizes.
+> - Preserve the complete course name in the database.
+> - Ensure quoted text, special characters, and HTML-like text display safely as ordinary text.
+> - Maintain the existing GolfIQ visual identity.
+>
+> ## 3. Review application-wide visual consistency
+> Inspect all five application screens:
+>
+> - Dashboard
+> - Enter New Round
+> - Club Distances
+> - Performance Analysis
+> - Improvement Coach
+> Check for:
+>
+> - Overlapping or clipped text
+> - Unreadable button and dropdown text
+> - Inconsistent spacing
+> - Chart labels extending beyond their containers
+> - Inconsistent date formatting
+> - Unnecessary horizontal scrolling
+> - Layout issues when resizing the application
+> Preserve the existing forest-green, fairway-green, champagne, ivory, sage, charcoal, and white color palette.
+>
+> Do not redesign the application or introduce unnecessary new features. Coordinate with the responsible team member before modifying functionality outside your assigned responsibilities.
+>
+> ## 4. Verify date formatting and scrolling
+> Confirm that:
+>
+> - All user-facing dates display in MM/DD/YY format.
+> - Date input fields present only MM/DD/YY.
+> - Dates remain stored internally in ISO YYYY-MM-DD format.
+> - Existing round records remain compatible.
+> - Chronological sorting remains accurate.
+> - Trackpad and mouse-wheel scrolling work across all five screens.
+> - Scrolling works when hovering over nested cards, charts, labels, and other widgets.
+> - Scrolling continues to work after navigating between pages.
+> Do not claim that physical trackpad gestures have been verified unless they have actually been tested.
+>
+> ## 5. Complete manual application validation
+> Where possible, launch GolfIQ and manually verify:
+>
+> - All five screens load successfully.
+> - Navigation buttons work correctly.
+> - The Dashboard photograph loads correctly.
+> - Dashboard statistics display accurate values.
+> - Chart labels are fully visible and do not overlap.
+> - Window resizing does not cause layout problems.
+> - Long course names display correctly.
+> - New rounds can be entered, saved, edited, and deleted.
+> - Invalid round data is rejected.
+> - Club distances persist after restarting the application.
+> - Improvement Coach cards expand and collapse correctly.
+> - Expand All and Collapse All controls work.
+> - Handedness preferences and directional recommendations work correctly.
+> - Dropdown menus and segmented controls remain readable.
+> - Empty, partially populated, and fully populated application states behave correctly.
+> Use a temporary or isolated test database when testing data modifications. Do not modify or delete existing user records.
+>
+> If interactive testing is unavailable, clearly identify which checks remain outstanding. Do not mark unperformed tests as passed.
+>
+> ## 6. Complete automated validation
+> Run the complete existing automated test suite.
+>
+> The previous validation reported 88 passing tests and 91 passing subtests. Preserve all existing assertions and add appropriate regression tests for the corrected issues.
+>
+> Verify:
+>
+> - Statistical calculations remain accurate.
+> - Metric labels match their values and units.
+> - Recommendation thresholds remain unchanged.
+> - Directional miss analysis remains accurate.
+> - Missing values remain distinct from recorded zeros.
+> - Database persistence remains functional.
+> - Date parsing and formatting remain accurate.
+> - Long course names and special characters are handled safely.
+> - Existing functionality has not regressed.
+> Run Python compilation checks and git diff --check.
+>
+> Document any existing warnings separately from newly introduced issues.
+>
+> ## 7. Update the validation report
+> Review validation-report.md and the complete Section 9 validation matrix in spec.md.
+>
+> Update the report with:
+>
+> - Test descriptions
+> - Expected results
+> - Actual results
+> - Pass, fail, or not-yet-verified status
+> - Corrected UI issues
+> - Automated test results
+> - Actual manual verification results
+> - Remaining limitations or outstanding issues
+> Preserve the distinction between automated validation and interactive testing.
+>
+> Do not overwrite valid previous findings or claim that unperformed checks were completed.
+>
+> ## 8. Complete documentation review
+> Verify that spec.md accurately reflects the implemented application, including:
+>
+> - All five application screens
+> - Database structure and persistence
+> - Statistical calculations
+> - Directional miss analysis
+> - Improvement Coach recommendations and practice drills
+> - Club distance functionality
+> - Date formatting
+> - Validation requirements
+> - Actual team responsibilities
+> Resolve the documented inconsistency between logo.png and golf_header.jpg by inspecting the actual assets and documenting their respective purposes accurately.
+>
+> Verify that README.md satisfies all final project submission requirements, including:
+>
+> - Application name and description
+> - Intended users
+> - Explanation of the application's purpose
+> - Installation instructions
+> - Dependencies
+> - Application startup instructions
+> - Usage instructions
+> - At least two current screenshots of the actual working application
+> - Accurate individual team member contributions
+> - Outside resources and dependencies
+> - Appropriate image attribution and licensing information
+> Verify that the Augusta National photograph has appropriate usage and redistribution permissions. If permissions cannot be verified, report this as an outstanding issue and recommend an appropriately licensed replacement.
+>
+> Do not fabricate image permissions, team contributions, screenshots, or validation results.
+>
+> ## 9. Individual contributions and Git workflow
+>
+> - Update my individual prompt log with this prompt and a summary of the completed work.
+> - Preserve Brayallen.md and the other team members' individual prompt logs.
+> - Ensure all contributions are accurately attributed.
+> - Review the complete Git diff.
+> - Do not commit personal database files, temporary databases, caches, .DS_Store files, or unrelated changes.
+> - Do not overwrite other team members' work.
+> - Do not force-push.
+> - Coordinate any shared documentation changes with the team.
+>
+> ## 10. Final implementation report
+> After completing the work, provide a comprehensive report containing:
+>
+> 1. Corrected UI issues
+> 2. Files modified
+> 3. Automated test results
+> 4. Manual validation results
+> 5. Updated validation matrix status
+> 6. README.md and spec.md review results
+> 7. Asset and image licensing status
+> 8. Remaining issues or limitations
+> 9. Final project submission readiness
+> 10. Git working tree status
+> Wait for my approval before committing and pushing. Once approved, commit and push from my own GitHub account.
+>
+> The objective is to finalize GolfIQ for submission, not introduce additional features. Prioritize accuracy, reliability, usability, documentation completeness, and compliance with the assignment requirements.
+
+**Summary of response:** Corrected the Dashboard recent-round wrapping and the Performance Analysis three-putt rate/count mapping, added regression tests, and updated the README, spec, and existing validation report without replacing teammate findings. The complete suite passed (90 tests and 91 subtests), and compilation passed; interactive UI checks were interrupted by detected user input, so screenshots and physical scrolling remain unverified. No commit or push was made.
+**Files changed:** README.md, spec.md, validation-report.md, screens/dashboard.py, screens/performance_analysis.py, tests/test_dashboard_data.py, tests/test_performance_analysis_data.py, prompt-logs/Brayallen.md

@@ -4,7 +4,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from calculations.statistics import calculate_statistics
 from database import Database
+from screens.dashboard import CATEGORY_METRICS
+from screens.performance_analysis import ANALYSIS_CATEGORY_METRICS, PerformanceAnalysisScreen
 from screens.performance_analysis_data import build_analysis_view
 
 
@@ -21,6 +24,41 @@ def record(index, *, score=90, **overrides):
 
 
 class PerformanceAnalysisDataTests(unittest.TestCase):
+    def test_putting_labels_match_rate_and_count_metrics(self):
+        putting_metrics = dict(dict(ANALYSIS_CATEGORY_METRICS)["Putting"])
+        self.assertEqual(putting_metrics["Three-or-more-putt rate"], "three_putt_pct")
+        self.assertEqual(putting_metrics["Three-or-more-putt holes"], "three_plus_putt_holes")
+        dashboard_putting = {
+            label: (key, is_count)
+            for label, key, is_count in dict(CATEGORY_METRICS)["Putting"]
+        }
+        self.assertEqual(
+            dashboard_putting["Three-or-more-putt rate"],
+            ("three_putt_pct", False),
+        )
+        self.assertEqual(
+            dashboard_putting["Three-or-more-putt holes"],
+            ("three_plus_putt_holes", True),
+        )
+
+        metrics = calculate_statistics([record(
+            0,
+            zero_putt_holes=0,
+            one_putt_holes=3,
+            two_putt_holes=12,
+            three_plus_putt_holes=3,
+        )])["metrics"]
+        rate = metrics[putting_metrics["Three-or-more-putt rate"]]
+        count = metrics[putting_metrics["Three-or-more-putt holes"]]
+        self.assertEqual(
+            PerformanceAnalysisScreen._format_metric(rate["value"], rate["unit"]),
+            "16.7%",
+        )
+        self.assertEqual(
+            PerformanceAnalysisScreen._format_metric(count["value"], count["unit"]),
+            "3 holes",
+        )
+
     def test_empty_history_and_unmeasured_clubs_remain_empty(self):
         view = build_analysis_view([], [{
             "club_name": "Driver", "average_distance_yd": None, "longest_distance_yd": None,
