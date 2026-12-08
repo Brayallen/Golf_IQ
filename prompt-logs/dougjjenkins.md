@@ -264,3 +264,71 @@
 
 **Summary of response:** Pulled the latest changes and found one commit since the previous sync. It contains only Doug’s prompt-log entry for the calculation request; no teammate application code or specification changes were included.
 **Files changed:** Updated `prompt-logs/dougjjenkins.md`
+
+## 2026-12-07 17:39 (local time)
+**Prompt:**
+> I am Doug Jenkins, responsible for Dashboard and Performance Analysis for GolfIQ.
+>
+> Read AGENTS.md, spec.md, and the relevant existing repository files. Pull the latest changes, check the
+>
+> working tree, and record this prompt in my individual prompt log according to the repository instructions.
+>
+> Using the existing SQLite database functions and statistical calculation module, implement the
+>
+> Home/Dashboard screen described in Sections 5 and 7 of spec.md.
+>
+> Display average 9-hole and 18-hole scores separately, 18-hole-equivalent score, average putts and putts
+>
+> per hole, average driving distance, fairway accuracy, GIR percentage, penalty statistics, short-game
+>
+> performance, recent rounds, and improvement recommendations when Brayden’s module becomes
+>
+> available.
+>
+> Show contributing sample sizes, appropriate units, and one decimal place for averages and percentages.
+>
+> Display N/A for unavailable calculations and provide a useful empty state when no rounds have been
+>
+> entered.
+>
+> Ensure the dashboard refreshes when rounds are saved, edited, or deleted.
+>
+> Create a clean, readable CustomTkinter interface consistent with the other screens.
+>
+> Do not duplicate statistical formulas within the interface or implement separate recommendation rules.
+>
+> Compare displayed results against independently calculated values.
+>
+> Run the applicable validation tests from Section 9. Report expected and actual results, failures, and
+>
+> remaining issues. Explain the implemented code and show me the changes for review before committing
+>
+> and pushing.
+
+**Summary of response:** Synchronized `main` with `origin/main` and inspected the working tree. The repository contains no SQLite functions, statistics module, CustomTkinter screens, or coach module; dashboard implementation and calculation verification are blocked by the missing application foundation, so no tests were run.
+**Files changed:** Updated `prompt-logs/dougjjenkins.md`
+
+## 2026-12-07 17:44 (local time)
+**Prompt:**
+> Pull the latest changes from GitHub and summarize what my teammates changed since my last session.
+
+**Summary of response:** Synced `main` with `origin/main`; it was already up to date, with no new teammate commits or application changes since the previous sync.
+**Files changed:** Updated `prompt-logs/dougjjenkins.md`
+
+## 2026-12-07 17:45 (local time)
+**Prompt:**
+> Pull the latest changes from GitHub and summarize what my teammates changed since my last session.
+
+**Summary of response:** Pulled Robert’s latest foundation commit, adding the SQLite database module, round-entry screen, app navigation, placeholder screens, and database/entry tests. Reviewed the database API and confirmed that aggregates should be computed from freshly retrieved round records; no calculation module is present yet.
+**Files changed:** Updated `prompt-logs/dougjjenkins.md`
+
+## 2026-12-07 17:49 (local time)
+**Prompt:**
+> Pull the latest changes from the shared GolfIQ repository and verify that Robert's application foundation and SQLite database functions are available.\
+> Resume my original Prompt 1 for Statistical Calculations. Implement the actual Python calculation module, reusable interfaces, contributing sample sizes, trend calculations, and automated tests according to AGENTS.md and spec.md.\
+> Do not simply record the prompt or describe a plan. Create the functional source code.\
+> Validate the implementation against the numerical examples and edge cases in spec.md. Present the changes and test results for my review. Once approved, commit and push the implementation to the shared main branch using my own GitHub account.\
+> Record all work in my individual prompt log and verify that the actual source code is available on GitHub.
+
+**Summary of response:** Implemented the calculation module and tests against Robert’s returned round dictionaries, including aggregate metrics, sample sizes, separate club profiles, and per-metric trend windows. The targeted calculation and database test suites pass; the full discovery run is limited by the environment’s missing `customtkinter` dependency. Changes are left uncommitted pending review and approval.
+**Files changed:** `calculations/__init__.py`, `calculations/statistics.py`, `tests/test_statistics.py`, updated `prompt-logs/dougjjenkins.md`
