@@ -332,3 +332,89 @@
 
 **Summary of response:** Implemented the calculation module and tests against Robert’s returned round dictionaries, including aggregate metrics, sample sizes, separate club profiles, and per-metric trend windows. The targeted calculation and database test suites pass; the full discovery run is limited by the environment’s missing `customtkinter` dependency. Changes are left uncommitted pending review and approval.
 **Files changed:** `calculations/__init__.py`, `calculations/statistics.py`, `tests/test_statistics.py`, updated `prompt-logs/dougjjenkins.md`
+
+## 2026-12-07 17:58 (local time)
+**Prompt:**
+> Pull the latest changes from GitHub and summarize what my teammates changed since my last session.
+
+**Summary of response:** Pulled Brayden Allen’s latest commit, which implements the Club Distances screen, connects it to the database through app navigation, adds club-distance tests, and updates his prompt log. The commit also adds a `.DS_Store` file.
+**Files changed:** Updated `prompt-logs/dougjjenkins.md`
+
+## 2026-12-07 18:02 (local time)
+**Prompt:**
+> I am Doug Jenkins, responsible for Dashboard and Performance Analysis for GolfIQ.
+>
+> Read AGENTS.md, spec.md, and the relevant existing repository files. Pull the latest changes, check the
+>
+> working tree, and record this prompt in my individual prompt log according to the repository instructions.
+>
+> Using the existing SQLite database functions and statistical calculation module, implement the
+>
+> Home/Dashboard screen described in Sections 5 and 7 of spec.md.
+>
+> Display average 9-hole and 18-hole scores separately, 18-hole-equivalent score, average putts and putts
+>
+> per hole, average driving distance, fairway accuracy, GIR percentage, penalty statistics, short-game
+>
+> performance, recent rounds, and improvement recommendations when Brayden’s module becomes
+>
+> available.
+>
+> Show contributing sample sizes, appropriate units, and one decimal place for averages and percentages.
+>
+> Display N/A for unavailable calculations and provide a useful empty state when no rounds have been
+>
+> entered.
+>
+> Ensure the dashboard refreshes when rounds are saved, edited, or deleted.
+>
+> Create a clean, readable CustomTkinter interface consistent with the other screens.
+>
+> Do not duplicate statistical formulas within the interface or implement separate recommendation rules.
+>
+> Compare displayed results against independently calculated values.
+>
+> Run the applicable validation tests from Section 9. Report expected and actual results, failures, and
+>
+> remaining issues. Explain the implemented code and show me the changes for review before committing
+>
+> and pushing.I am Doug Jenkins, responsible for Dashboard and Performance Analysis for GolfIQ.
+>
+> Read AGENTS.md, spec.md, and the relevant existing repository files. Pull the latest changes, check the
+>
+> working tree, and record this prompt in my individual prompt log according to the repository instructions.
+>
+> Using the existing SQLite database functions and statistical calculation module, implement the
+>
+> Home/Dashboard screen described in Sections 5 and 7 of spec.md.
+>
+> Display average 9-hole and 18-hole scores separately, 18-hole-equivalent score, average putts and putts
+>
+> per hole, average driving distance, fairway accuracy, GIR percentage, penalty statistics, short-game
+>
+> performance, recent rounds, and improvement recommendations when Brayden’s module becomes
+>
+> available.
+>
+> Show contributing sample sizes, appropriate units, and one decimal place for averages and percentages.
+>
+> Display N/A for unavailable calculations and provide a useful empty state when no rounds have been
+>
+> entered.
+>
+> Ensure the dashboard refreshes when rounds are saved, edited, or deleted.
+>
+> Create a clean, readable CustomTkinter interface consistent with the other screens.
+>
+> Do not duplicate statistical formulas within the interface or implement separate recommendation rules.
+>
+> Compare displayed results against independently calculated values.
+>
+> Run the applicable validation tests from Section 9. Report expected and actual results, failures, and
+>
+> remaining issues. Explain the implemented code and show me the changes for review before committing
+>
+> and pushing.
+
+**Summary of response:** Implemented the Dashboard UI and view-data helpers, connected the screen to the shared database and calculation module, and added tests for independent displayed values, missing data, units, empty state, and fresh data after round save/edit/delete. The focused Dashboard/statistics/database suites pass; full discovery is blocked on missing `customtkinter`. Changes are left uncommitted for review.
+**Files changed:** `app.py`, `screens/dashboard.py`, `screens/dashboard_data.py`, `tests/test_dashboard_data.py`, updated `prompt-logs/dougjjenkins.md`
