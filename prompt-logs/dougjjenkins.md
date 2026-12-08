@@ -46,3 +46,118 @@
 
 **Summary of response:** Pulled one teammate commit from GitHub. Brayden added entries to his individual prompt log documenting his Club Distances implementation request, its deferral pending the app foundation, and approval to push only his log.
 **Files changed:** Updated `prompt-logs/dougjjenkins.md`
+
+## 2026-12-07 17:20 (local time)
+**Prompt:**
+> I am Doug Jenkins, responsible for Dashboard and Performance Analysis for GolfIQ.
+>
+> Read AGENTS.md, spec.md, and the relevant existing repository files. Pull the latest changes, check the
+>
+> working tree, and record this prompt in my individual prompt log according to the repository instructions.
+>
+> Review Robert’s database schema and functions before implementing calculations/statistics.py according
+>
+> to Section 4 of spec.md.
+>
+> Include average scores separated by round length, average score per hole, 18-hole-equivalent scores,
+>
+> average putts separated by round length, putts per hole, fairway accuracy, GIR percentage, three-putt
+>
+> percentage, weighted average driving distance, up-and-down percentage, sand save percentage,
+>
+> penalties per round/per hole/per 18-hole equivalent, and historical performance trends.
+>
+> Follow the exact formulas, denominator rules, missing-data requirements, and trend comparison rules in
+>
+> spec.md.
+>
+> Preserve full numerical precision during calculations and apply display rounding only when presenting
+>
+> results.
+>
+> Return calculated values and contributing sample sizes in a consistent, documented structure that
+>
+> Brayden can reuse for the Improvement Coach.
+>
+> Do not implement recommendation logic or duplicate Robert’s database functions.
+>
+> Create and run automated tests using the known numerical examples in Section 9, including
+>
+> mixed-length rounds, missing values, recorded zeros, weighted averages, zero denominators, and
+>
+> insufficient trend data.
+>
+> Explain the calculation logic and function interfaces.
+>
+> Run the applicable validation tests from Section 9. Report expected and actual results, failures, and
+>
+> remaining issues. Explain the implemented code and show me the changes for review before committing
+>
+> and pushing.
+
+**Summary of response:** Pulled the latest changes and checked the working tree. The repository has no application code, calculation module, database schema, or database functions to review, so I did not invent a data interface or implement ungrounded calculations; the implementation and tests are pending availability of Robert’s foundation.
+**Files changed:** Updated `prompt-logs/dougjjenkins.md`
+
+## 2026-12-07 17:21 (local time)
+**Prompt:**
+> Pull the latest changes from GitHub and summarize what my teammates changed since my last session.
+
+**Summary of response:** Pulled one commit from Brayden Allen. His prompt log records the prior GitHub sync and that Doug’s and Brayden’s prompt-log updates were the only changes; no application code or specification changed.
+**Files changed:** Updated `prompt-logs/dougjjenkins.md`
+
+## 2026-12-07 17:23 (local time)
+**Prompt:**
+>  am Doug Jenkins, responsible for Dashboard and Performance Analysis for GolfIQ.
+>
+> Read AGENTS.md, spec.md, and the relevant existing repository files. Pull the latest changes, check the
+>
+> working tree, and record this prompt in my individual prompt log according to the repository instructions.
+>
+> Using the existing SQLite database functions and statistical calculation module, implement the
+>
+> Home/Dashboard screen described in Sections 5 and 7 of spec.md.
+>
+> Display average 9-hole and 18-hole scores separately, 18-hole-equivalent score, average putts and putts
+>
+> per hole, average driving distance, fairway accuracy, GIR percentage, penalty statistics, short-game
+>
+> performance, recent rounds, and improvement recommendations when Brayden’s module becomes
+>
+> available.
+>
+> Show contributing sample sizes, appropriate units, and one decimal place for averages and percentages.
+>
+> Display N/A for unavailable calculations and provide a useful empty state when no rounds have been
+>
+> entered.
+>
+> Ensure the dashboard refreshes when rounds are saved, edited, or deleted.
+>
+> Create a clean, readable CustomTkinter interface consistent with the other screens.
+>
+> Do not duplicate statistical formulas within the interface or implement separate recommendation rules.
+>
+> Compare displayed results against independently calculated values.
+>
+> Run the applicable validation tests from Section 9. Report expected and actual results, failures, and
+>
+> remaining issues. Explain the implemented code and show me the changes for review before committing
+>
+> and pushing.
+
+**Summary of response:** Pulled the latest changes and inspected the working tree. The repository contains no application, SQLite functions, calculation module, or other screens, so the dashboard cannot be implemented or validated against existing interfaces yet; no code or tests were added.
+**Files changed:** Updated `prompt-logs/dougjjenkins.md`
+
+## 2026-12-07 17:26 (local time)
+**Prompt:**
+> Pull the latest changes from GitHub and summarize what my teammates changed since my last session.
+
+**Summary of response:** Pulled from GitHub; the branch was already up to date, with no new teammate commits since the previous sync. No application or specification changes were found.
+**Files changed:** Updated `prompt-logs/dougjjenkins.md`
+
+## 2026-12-07 17:28 (local time)
+**Prompt:**
+> Pull the latest changes from GitHub and summarize what my teammates changed since my last session.
+
+**Summary of response:** Pulled the latest changes and found one commit since the previous sync. The commit contains only Doug’s own prompt-log entries for the calculations and Dashboard requests plus sync summaries; no teammate application code or specification changes were included.
+**Files changed:** Updated `prompt-logs/dougjjenkins.md`

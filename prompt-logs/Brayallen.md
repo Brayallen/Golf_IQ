@@ -115,3 +115,47 @@
 
 **Summary of response:** Pulled one teammate commit from Doug, adding a prompt-log entry about the previous GitHub sync and Brayden’s recent prompt-log updates. No application code or specification changed.
 **Files changed:** prompt-logs/dougjjenkins.md, prompt-logs/Brayallen.md
+
+## 2026-12-07 17:23 (local time)
+**Prompt:**
+> Read AGENTS.md, spec.md, and the relevant existing repository files. Pull the latest changes, check the
+> working tree, and record this prompt in my individual prompt log according to the repository instructions.
+> Review Doug’s statistical calculation functions and their returned values and sample sizes. Implement
+> calculations/recommendations.py using the exact initial rules in Section 4 of spec.md:
+> 1. Putting: More than 2.0 putts per hole after at least 3 rounds with recorded putting.
+> 2. Driving: Fairway accuracy below 40% after at least 20 eligible fairway opportunities.
+> 3. Approach: GIR below 25% after at least 20 recorded holes.
+> 4. Penalties: More than 1.0 penalty stroke per 18-hole equivalent after at least 3 rounds with recorded
+> penalties.
+> 5. Short game: Up-and-down percentage below 30% after at least 10 attempts.
+> 6. Bunker play: Sand save percentage below 20% after at least 10 bunker visits.
+> Make thresholds and minimum sample requirements configurable within the module. Return each
+> metric’s value, threshold, sample size, recommendation status, and applicable practice recommendation.
+> Return “Not enough data yet” when the minimum sample requirement is not satisfied. Do not generate
+> recommendations from missing values, rank unrelated metrics, create an unsupported impact score, or
+> label a metric a strength without a defined positive target.
+> Reuse Doug’s calculations. Generate practical practice recommendations for each triggered threshold.
+> Create automated tests for every threshold, equality, above/below values, sample sizes immediately
+> below and at the minimum, missing data, zero denominators, multiple recommendations, and no
+> recommendations.
+> Explain the logic and function interfaces so I can explain the code during the presentation.
+> Run the applicable validation tests from Section 9. Report expected and actual results, failures, and
+> remaining issues. Explain the implemented code and show me the changes for review before committing
+> and pushing.
+
+**Summary of response:** Pulled the latest changes and found no Python source, Doug calculation functions, recommendation module, or tests in the repository. The requested implementation depends on Doug’s metric and sample-size interfaces, so no application code was changed pending those interfaces.
+**Files changed:** prompt-logs/Brayallen.md
+
+## 2026-12-07 17:24 (local time)
+**Prompt:**
+> wait_for_doug
+
+**Summary of response:** Confirmed the plan is to wait for Doug to push his statistical calculation functions and agreed return interface before implementing recommendations.
+**Files changed:** prompt-logs/Brayallen.md
+
+## 2026-12-07 17:29 (local time)
+**Prompt:**
+> Pull the latest changes from GitHub and summarize what my teammates changed since my last session.
+
+**Summary of response:** Merged one teammate commit from Doug. His prompt log records requests to implement statistical calculations and the Dashboard, but notes that the app, database functions, and calculation module were still unavailable; no application code or specification changed.
+**Files changed:** prompt-logs/dougjjenkins.md, prompt-logs/Brayallen.md
