@@ -1031,3 +1031,273 @@
 
 **Summary of response:** Pulled `origin/main`, which was already up to date. Compared the commits since the prior session: no teammate commits were made; the only later commit was “Layout,” authored by Brayden Allen. The full test suite passed (70 tests and 75 subtests), Python compilation passed, and `git diff --check` passed.
 **Files changed:** prompt-logs/Brayallen.md
+
+## 2026-12-08 09:12 (local time)
+**Prompt:**
+> The latest GolfIQ UI changes look good overall, but manual review revealed several issues that need to be corrected before committing and pushing.
+>
+> Build upon the existing uncommitted changes. Do not revert the previous redesign or modify unrelated functionality.
+>
+> ## 1. Dashboard hero image
+> The Dashboard currently displays only the forest-green fallback instead of the requested golf course photograph.
+>
+> I still want Augusta National Golf Club's 12th hole, Golden Bell, to be featured in the Dashboard header.
+>
+> - Check whether a properly licensed photograph of this specific hole is available for use and redistribution.
+> - If one is available, save it locally as `assets/golf_header.jpg` and document its source and license.
+> - If one is unavailable, tell me so I can manually provide an image that I have permission to use.
+> - Ensure the application automatically loads `assets/golf_header.jpg` when that file exists.
+> - Verify that the image path resolves correctly regardless of the application's working directory.
+> - Ensure the image fills the entire hero header rather than appearing as a separate small image.
+> - Preserve the image's aspect ratio and crop it proportionally.
+> - Apply a subtle dark gradient overlay, preferably darker on the left and lighter on the right, to maintain text readability while allowing the golf course to remain visible.
+> - Overlay the existing heading, subtitle, rounds recorded, and most recent round date.
+> - Preserve the forest-green fallback only for situations where the image is genuinely unavailable or cannot be loaded.
+> - Verify that image references are retained correctly so Tkinter does not garbage-collect the displayed image.
+>
+> ## 2. Fix graph formatting
+> The Dashboard scoring-history chart currently has several visual formatting issues:
+>
+> - The date labels along the bottom are vertically clipped.
+> - The final date label is horizontally clipped.
+> - The first data-point label overlaps the y-axis tick label.
+> - The strokes-per-hole axis title overlaps the plotting area.
+> - The y-axis has too few intermediate tick marks.
+> - The graph needs more internal padding.
+> Correct these issues by:
+>
+> - Reserving sufficient margins on all four sides of the plotting area.
+> - Increasing the bottom margin to accommodate complete MM/DD/YY date labels.
+> - Increasing the left and right margins to prevent clipping and overlapping labels.
+> - Positioning the y-axis title separately from the tick labels and data-point labels.
+> - Adding approximately four to six evenly spaced, meaningful y-axis tick marks.
+> - Adding subtle horizontal gridlines aligned with the y-axis ticks.
+> - Providing sufficient vertical headroom above the highest data point.
+> - Keeping data-point labels legible and separated from other chart elements.
+> - Maintaining the existing forest-green line, fairway-green markers, and subtle sage area shading.
+> - Ensuring the chart scales correctly when the application window is resized.
+> - Reducing the number of displayed date labels when necessary at smaller window sizes, rather than allowing them to overlap or become clipped.
+> - Presuring all dates remain in chronological order.
+> - Preserving full numerical precision in calculations and rounding only displayed values.
+> Apply these formatting improvements consistently to all charts throughout GolfIQ, including the Dashboard and Performance Analysis pages.
+>
+> Do not change the underlying statistical calculations or trend logic.
+>
+> ## 3. Simplify date input
+> I want MM/DD/YY to be the only user-facing date format.
+>
+> - Set the date input placeholder to `MM/DD/YY`.
+> - Display today's default date in MM/DD/YY format.
+> - Display existing dates in MM/DD/YY format when editing rounds.
+> - Remove references to MM/DD/YYYY and YYYY-MM-DD from all user-facing instructions, helper text, and validation messages.
+> - Require users to enter dates in MM/DD/YY format.
+> - Use leading zeros for single-digit months and days.
+> - Interpret two-digit years as 2000–2099.
+> - Continue validating actual calendar dates, including leap years.
+> - Use a concise validation message such as "Enter a valid date in MM/DD/YY format."
+> - Continue storing all dates internally in ISO YYYY-MM-DD format.
+> - Preserve compatibility with existing database records and chronological sorting.
+> - Update the existing date parsing tests to reflect the new input requirements while preserving internal ISO compatibility.
+>
+> ## 4. Preserve existing functionality
+> Do not modify:
+>
+> - Database structure or existing records
+> - Statistical calculations
+> - Recommendation thresholds
+> - Directional miss analysis
+> - Practice drill content
+> - Club distance functionality
+> - Existing trackpad scrolling improvements
+> - Expandable Improvement Coach cards
+> - Navigation functionality
+> - Existing color palette
+>
+> ## 5. Validation
+> Run the complete automated test suite again.
+>
+> Manually verify, where possible:
+>
+> - The Dashboard hero image loads when the asset exists.
+> - The fallback works when the image is unavailable.
+> - All chart labels are fully visible.
+> - Chart labels do not overlap.
+> - Charts resize correctly at different window sizes.
+> - Date entry displays only MM/DD/YY.
+> - Valid dates save correctly.
+> - Invalid dates are rejected.
+> - Existing rounds display and edit correctly.
+> - Trackpad scrolling continues to function.
+> - All five application screens remain functional.
+> Update spec.md, README.md, and my individual prompt log as appropriate.
+>
+> Provide a summary of the changes, automated test results, manual verification results, and any outstanding issues.
+>
+> Do not claim that manual verification was completed if it was not actually performed.
+>
+> Keep all changes uncommitted and unpushed until I approve them.
+
+**Summary of response:** Added the verified, attributed Golden Bell photograph with a runtime crop/gradient and a forest-green fallback; unified chart padding, ticks, gridlines, and adaptive chronological date labels; and restricted date entry to zero-padded `MM/DD/YY` while keeping ISO storage. The full suite passed (87 tests, 91 subtests), compilation and Pylance checks passed; I rendered a header preview, but full in-app manual checks were interrupted by active use of VS Code and remain outstanding.
+**Files changed:** README.md, requirements.txt, spec.md, assets/golf_header.jpg, screens/chart_utils.py, screens/hero_image.py, screens/dashboard.py, screens/performance_analysis.py, screens/date_format.py, screens/enter_round.py, tests/test_chart_formatting.py, tests/test_hero_image.py, tests/test_date_format.py, tests/test_enter_round.py, prompt-logs/Brayallen.md
+
+## 2026-12-08 09:35 (local time)
+**Prompt:**
+> The Augusta National photograph is now successfully appearing in the Dashboard hero header. However, the formatting needs improvement. The opaque forest-green backgrounds behind the text and statistic containers are covering most of the photograph.
+>
+> Refine only the Dashboard hero header. Preserve the existing photograph and all other application functionality.
+>
+> ### Desired appearance
+> Create a seamless, premium photographic hero banner similar to a modern golf resort website.
+>
+> - Use the existing photograph as the full background of the hero header.
+> - Remove all opaque rectangular backgrounds behind the heading, subtitle, and statistics.
+> - Allow the photograph to remain continuously visible behind the text.
+> - Apply a smooth, semi-transparent dark gradient over the photograph, with stronger shading on the left and gradually fading toward the right.
+> - Keep the right side of the photograph relatively unobstructed.
+> - Position all text within approximately the left 40% of the header.
+> - Maintain comfortable and consistent interior padding.
+> - Add rounded corners consistent with the rest of GolfIQ.
+> - Preserve the photograph's aspect ratio without stretching it.
+> - Adjust the image crop to emphasize the green, landscaping, and recognizable course features.
+>
+> ### Text formatting
+> Retain the following heading in large, bold white typography:
+>
+> Elevate your game.
+>
+> Retain the following subtitle in smaller white or ivory typography:
+>
+> Understand your performance. Practice with purpose.
+>
+> Below the subtitle, display the existing dynamic statistics side by side:
+>
+> - ROUNDS RECORDED
+> - MOST RECENT ROUND
+> Use small champagne-colored uppercase labels and larger white values.
+>
+> Remove the existing solid green statistic cards. Display these statistics directly over the shaded photograph without opaque backgrounds.
+>
+> ### Technical implementation
+> CustomTkinter does not provide reliable true transparency for widgets layered over background images. Do not simply set the foreground color to transparent if doing so still renders the parent frame's solid background.
+>
+> Instead, consider implementing the hero banner using a Tkinter Canvas and Pillow:
+>
+> - Use Pillow to proportionally resize and crop the existing photograph.
+> - Composite a smooth horizontal RGBA gradient onto the photograph.
+> - Display the composited image on a Tkinter Canvas.
+> - Use Canvas text elements to render the heading, subtitle, and dynamic statistics directly over the photograph.
+> - Maintain persistent image references to prevent garbage collection.
+> - Reposition and resize the image and text appropriately when the window size changes.
+> - Debounce resize events to prevent flickering and unnecessary image processing.
+> - Maintain the existing forest-green fallback if the photograph cannot be loaded.
+> The final result should look like one cohesive photographic banner, not multiple green rectangles placed over an image.
+>
+> ### Validation
+>
+> - Verify that the photograph remains visible behind all text.
+> - Verify that text is readable against the photograph.
+> - Verify that the header resizes correctly.
+> - Verify that no text or statistics are clipped.
+> - Verify that the round count and most recent date remain dynamic.
+> - Verify that trackpad scrolling continues to work when hovering over the hero banner.
+> - Run the complete existing automated test suite.
+> - Update my individual prompt log.
+> Do not modify unrelated pages, database records, calculations, recommendation logic, or date formatting.
+>
+> Report the changes and validation results. Wait for my approval before committing and pushing.
+
+**Summary of response:** Replaced the Dashboard hero’s layered labels/cards with debounced Canvas rendering over a rounded, proportionally cropped photograph and left-weighted gradient; retained dynamic statistics, image references, and a rounded forest-green fallback. The full suite passed (88 tests, 91 subtests), compilation and Pylance diagnostics passed; live GUI/trackpad checks were not performed.
+**Files changed:** README.md, spec.md, screens/dashboard.py, screens/hero_image.py, tests/test_hero_image.py, prompt-logs/Brayallen.md
+
+## 2026-12-08 09:44 (local time)
+**Prompt:**
+> The Dashboard hero header is almost complete, but the overlaid text is currently wrapping and overlapping. I want to change the layout to a two-section hero card instead.
+>
+> ### 1. Photograph section
+>
+> - Retain the existing Augusta National photograph.
+> - Display the photograph across the full width of the hero card.
+> - Make the photograph approximately 200–250 pixels tall at normal desktop window sizes.
+> - Preserve its aspect ratio and crop proportionally without stretching.
+> - Remove the dark gradient overlay so the natural colors of the golf course are visible.
+> - Remove all text and statistics from the photograph.
+> - Use rounded top corners.
+>
+> ### 2. Information section
+> Directly beneath the photograph, create a solid forest-green (#193D32) information panel.
+>
+> There should be no gap, border, or separation between the photograph and the information panel. Together, they should appear as one cohesive card.
+>
+> Include the following content:
+>
+> **Elevate your game.**
+>
+> Understand your performance. Practice with purpose.
+>
+> Below the subtitle, display two statistics side by side:
+>
+> ROUNDS RECORDED
+> 5 rounds
+>
+> MOST RECENT ROUND
+> 12/05/26
+>
+> These values must remain dynamic and reflect actual database records.
+>
+> ### 3. Typography and spacing
+>
+> - Heading: approximately 28–30 px, bold, white.
+> - Subtitle: approximately 15–16 px, regular weight, ivory.
+> - Statistic labels: approximately 12–13 px, uppercase, champagne (#C4AD78).
+> - Statistic values: approximately 20–22 px, semibold, white.
+> - Interior panel padding: approximately 20–24 px.
+> - Maintain consistent vertical spacing between the heading, subtitle, statistic labels, and values.
+> - Keep the statistics left-aligned and reasonably close together.
+> - Do not place the statistics inside separate colored boxes.
+> - Keep the heading on one line at normal desktop window sizes.
+> - Use rounded bottom corners on the information panel.
+>
+> ### 4. Responsive behavior
+> Use normal CustomTkinter layout containers for the information panel instead of positioning text at fixed Canvas coordinates.
+>
+> - Allow the information panel to adjust its height naturally.
+> - Ensure text never overlaps or becomes clipped.
+> - Allow statistics to stack vertically if the window becomes too narrow.
+> - Maintain proportional image resizing.
+> - Preserve trackpad scrolling over both sections.
+> - Maintain a graceful fallback if the photograph cannot be loaded.
+>
+> ### 5. Preserve existing functionality
+> Only modify the Dashboard hero header. Do not change any other Dashboard sections, application screens, calculations, database records, recommendation logic, date formatting, or scrolling behavior.
+>
+> Run the existing automated test suite, verify the layout at different window sizes where possible, and update my individual prompt log.
+>
+> Report the changes and validation results. Wait for my approval before committing and pushing.
+
+**Summary of response:** Reworked the Dashboard hero into a 230 px-tall, proportionally cropped photo above a naturally sized forest-green CustomTkinter panel with responsive side-by-side/stacked dynamic statistics. Removed the gradient and image text overlay; the full suite passed (88 tests, 91 subtests), compilation and Pylance diagnostics passed, but live GUI resizing and trackpad behavior were not verified.
+**Files changed:** README.md, spec.md, screens/dashboard.py, screens/hero_image.py, tests/test_hero_image.py, prompt-logs/Brayallen.md
+
+## 2026-12-08 09:49 (local time)
+**Prompt:**
+> Fix the styling of the New Round and Round History segmented navigation control on the Enter New Round page. The current dark text on the forest-green background is difficult to read, and the gray outer border is inconsistent with GolfIQ's visual identity.
+>
+> Use the following styling:
+>
+> - Selected tab background: Forest green (#193D32)
+> - Selected tab text: White (#FFFFFF)
+> - Unselected tab background: Sage (#E5EBE2)
+> - Unselected tab text: Forest green (#193D32)
+> - Hover background: Fairway green (#48785B)
+> - Hover text: White (#FFFFFF)
+> - Outer container background: Sage (#E5EBE2)
+> - Rounded corners
+> - Consistent button widths and comfortable padding
+> - Remove the thick gray outer border
+> Ensure both tabs remain clearly readable in selected, unselected, and hover states.
+>
+> Inspect all other segmented controls, buttons, and dropdown menus throughout GolfIQ for similar text contrast issues and correct them using the existing color palette.
+>
+> Preserve all functionality and navigation behavior. Run the existing automated tests, update my individual prompt log, and report the changes before committing or pushing.
+
+**Summary of response:** Replaced the segmented control’s single-color text with equal-width buttons that use the requested selected, unselected, and hover colors; styled both dropdown popups with readable forest/fairway backgrounds and white text. Audited all app buttons: their existing palette text/background combinations already provide strong contrast. The full suite passed (88 tests, 91 subtests), compilation and Pylance diagnostics passed; no commit or push was made.
+**Files changed:** screens/enter_round.py, screens/improvement_coach.py, spec.md, prompt-logs/Brayallen.md

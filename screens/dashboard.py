@@ -5,20 +5,40 @@ from __future__ import annotations
 from typing import Any
 
 import customtkinter as ctk
+import tkinter as tk
+from PIL import ImageTk
 
 from database import Database
-from screens.theme import COLORS, CORNER_RADIUS, FONT_SIZES, SPACE, font
+from screens.chart_utils import draw_time_series_chart
+from screens.date_format import format_round_date
+from screens.hero_image import load_golf_header, render_golf_fallback, render_golf_header
+from screens.improvement_coach import ImprovementCoachScreen
+from screens.theme import (
+    COLORS,
+    CORNER_RADIUS,
+    FONT_SIZES,
+    SPACE,
+    ScrollableFrame,
+    font,
+)
 from .dashboard_data import build_dashboard_view, format_metric, sample_text
 
 
 PRIMARY_METRICS = (
-    ("18-hole-equivalent score", "score_18_hole_equivalent", False),
-    ("Average score · 9 holes", "score_9_hole", False),
     ("Average score · 18 holes", "score_18_hole", False),
+    ("Weighted driving average", "driving_average_yd", False),
+    ("Fairway accuracy", "fairway_accuracy_pct", False),
     ("Putts per hole", "putts_per_hole", False),
 )
 
 CATEGORY_METRICS = (
+    (
+        "Scoring",
+        (
+            ("Average score · 9-hole rounds", "score_9_hole", False),
+            ("18-hole-equivalent score", "score_18_hole_equivalent", False),
+        ),
+    ),
     (
         "Putting",
         (
@@ -90,13 +110,14 @@ class DashboardScreen(ctk.CTkFrame):
             font=font(FONT_SIZES["body"], "bold"),
         ).pack(side="right")
 
-        self.content = ctk.CTkScrollableFrame(
+        self.content = ScrollableFrame(
             self,
             fg_color="transparent",
             scrollbar_button_color=COLORS["fairway"],
             scrollbar_button_hover_color=COLORS["forest"],
         )
         self.content.pack(fill="both", expand=True, padx=SPACE["lg"], pady=(0, SPACE["md"]))
+        self._hero_resize_after_id: str | None = None
         self.refresh()
 
     def refresh(self) -> None:
@@ -104,11 +125,14 @@ class DashboardScreen(ctk.CTkFrame):
         for child in self.content.winfo_children():
             child.destroy()
         view = build_dashboard_view(self.database.list_rounds())
+        self._hero(view)
         if view["is_empty"]:
-            self._empty_state(view["recommendations"])
+            self._score_history(view["score_history"])
+            self._empty_state()
+            self._coach_preview(view["recommendations"])
             return
 
-        self._section_heading(self.content, "At a glance", "A concise read on your recent scoring and putting.")
+        self._section_heading(self.content, "At a glance")
         kpi_grid = ctk.CTkFrame(self.content, fg_color="transparent")
         kpi_grid.pack(fill="x", pady=(0, SPACE["md"]))
         for column in range(2):
@@ -123,6 +147,8 @@ class DashboardScreen(ctk.CTkFrame):
                 column=index % 2,
             )
 
+        self._score_history(view["score_history"])
+        self._performance_breakdown(view["metrics"])
         self._section_heading(self.content, "Performance by category")
         category_grid = ctk.CTkFrame(self.content, fg_color="transparent")
         category_grid.pack(fill="x", pady=(0, SPACE["md"]))
@@ -145,7 +171,294 @@ class DashboardScreen(ctk.CTkFrame):
             )
 
         self._recent_rounds(view["recent_rounds"])
-        self._recommendation_panel(view["recommendations"])
+        self._coach_preview(view["recommendations"])
+
+    def _hero(self, view: dict[str, Any]) -> None:
+        if self._hero_resize_after_id is not None:
+            self.after_cancel(self._hero_resize_after_id)
+            self._hero_resize_after_id = None
+
+        hero = ctk.CTkFrame(
+            self.content,
+            fg_color=COLORS["forest"],
+            corner_radius=CORNER_RADIUS["card"],
+        )
+        hero.pack(fill="x", padx=6, pady=(SPACE["sm"], SPACE["md"]))
+        self._hero_source_image = load_golf_header()
+        self._hero_photo = None
+        latest = view["recent_rounds"][0] if view["recent_rounds"] else None
+        round_count = view["round_count"]
+        self._hero_stats = (
+            f"{round_count:,} {'round' if round_count == 1 else 'rounds'}",
+            format_round_date(latest["round_date"]) if latest is not None else "Not recorded",
+        )
+        self._hero_canvas = tk.Canvas(
+            hero,
+            height=230,
+            background=COLORS["ivory"],
+            borderwidth=0,
+            highlightthickness=0,
+            takefocus=False,
+        )
+        self._hero_canvas.pack(fill="x")
+        self._hero_canvas.bind("<Configure>", self._schedule_hero_redraw)
+        self._schedule_hero_redraw()
+
+        info = ctk.CTkFrame(
+            hero,
+            fg_color=COLORS["forest"],
+            corner_radius=CORNER_RADIUS["card"],
+        )
+        info.pack(fill="x")
+        self._hero_heading = ctk.CTkLabel(
+            info,
+            text="Elevate your game.",
+            text_color=COLORS["white"],
+            font=font(29, "bold"),
+            anchor="w",
+            wraplength=700,
+        )
+        self._hero_heading.pack(
+            fill="x",
+            padx=SPACE["xl"],
+            pady=(SPACE["xl"], 0),
+        )
+        self._hero_subtitle = ctk.CTkLabel(
+            info,
+            text="Understand your performance. Practice with purpose.",
+            text_color=COLORS["ivory"],
+            font=font(16),
+            anchor="w",
+            wraplength=700,
+        )
+        self._hero_subtitle.pack(
+            fill="x",
+            padx=SPACE["xl"],
+            pady=(SPACE["xs"], SPACE["md"]),
+        )
+        info.bind("<Configure>", self._resize_hero_info)
+
+        self._hero_stats_container = ctk.CTkFrame(info, fg_color="transparent")
+        self._hero_stats_container.pack(
+            fill="x",
+            padx=SPACE["xl"],
+            pady=(0, SPACE["xl"]),
+        )
+        self._hero_stat_items: list[ctk.CTkFrame] = []
+        self._hero_stat_texts: list[tuple[ctk.CTkLabel, ctk.CTkLabel]] = []
+        self._hero_stats_columns = 1
+        for index, (label, value) in enumerate(
+            zip(
+                ("ROUNDS RECORDED", "MOST RECENT ROUND"),
+                self._hero_stats,
+                strict=True,
+            )
+        ):
+            item = ctk.CTkFrame(self._hero_stats_container, fg_color="transparent")
+            item.grid_columnconfigure(0, weight=1)
+            label_widget = ctk.CTkLabel(
+                item,
+                text=label,
+                text_color=COLORS["gold"],
+                font=font(12, "bold"),
+                anchor="w",
+            )
+            label_widget.pack(fill="x", anchor="w")
+            value_widget = ctk.CTkLabel(
+                item,
+                text=value,
+                text_color=COLORS["white"],
+                font=font(21, "bold"),
+                anchor="w",
+            )
+            value_widget.pack(fill="x", anchor="w", pady=(SPACE["xs"], 0))
+            item.grid(
+                row=index,
+                column=0,
+                sticky="w",
+                pady=(0, SPACE["sm"]),
+            )
+            self._hero_stat_items.append(item)
+            self._hero_stat_texts.append((label_widget, value_widget))
+        self._hero_stats_container.bind("<Configure>", self._layout_hero_stats)
+
+    def _resize_hero_info(self, event) -> None:
+        width = event.width - 2 * SPACE["xl"]
+        if width < 1:
+            return
+        self._hero_heading.configure(wraplength=width)
+        self._hero_subtitle.configure(wraplength=width)
+
+    def _layout_hero_stats(self, event) -> None:
+        width = event.width
+        columns = 2 if width >= 540 else 1
+        item_width = (width - SPACE["xl"]) // 2 if columns == 2 else width
+        for label, value in self._hero_stat_texts:
+            label.configure(wraplength=max(1, item_width))
+            value.configure(wraplength=max(1, item_width))
+        if columns == self._hero_stats_columns:
+            return
+
+        self._hero_stats_columns = columns
+        for column in range(2):
+            self._hero_stats_container.grid_columnconfigure(
+                column,
+                weight=1 if columns == 1 and column == 0 else 0,
+            )
+        for index, item in enumerate(self._hero_stat_items):
+            item.grid_forget()
+            item.grid(
+                row=index // columns,
+                column=index % columns,
+                sticky="ew" if columns == 1 else "w",
+                padx=(0, SPACE["xl"]) if columns == 2 and index == 0 else (0, 0),
+                pady=(0, SPACE["sm"]) if columns == 1 else (0, 0),
+            )
+
+    def _schedule_hero_redraw(self, event=None) -> None:
+        if event is not None and (event.width < 1 or event.height < 1):
+            return
+        if self._hero_resize_after_id is not None:
+            self.after_cancel(self._hero_resize_after_id)
+        self._hero_resize_after_id = self.after(90, self._render_hero)
+
+    def _render_hero(self) -> None:
+        self._hero_resize_after_id = None
+        width = self._hero_canvas.winfo_width()
+        height = self._hero_canvas.winfo_height()
+        if width < 1 or height < 1:
+            return
+
+        if self._hero_source_image is None:
+            image = render_golf_fallback(
+                (width, height),
+                COLORS["forest"],
+                CORNER_RADIUS["card"],
+            )
+        else:
+            image = render_golf_header(
+                self._hero_source_image,
+                (width, height),
+                CORNER_RADIUS["card"],
+            )
+        self._hero_photo = ImageTk.PhotoImage(image, master=self)
+        self._hero_canvas.delete("all")
+        self._hero_canvas.create_image(
+            0,
+            0,
+            image=self._hero_photo,
+            anchor="nw",
+        )
+
+    def _score_history(self, observations: list[dict[str, Any]]) -> None:
+        card = ctk.CTkFrame(
+            self.content,
+            fg_color=COLORS["white"],
+            border_color=COLORS["border"],
+            border_width=1,
+            corner_radius=CORNER_RADIUS["card"],
+        )
+        card.pack(fill="x", padx=6, pady=(0, SPACE["md"]))
+        ctk.CTkLabel(
+            card,
+            text="Scoring history",
+            text_color=COLORS["forest"],
+            font=font(FONT_SIZES["card_title"], "bold"),
+            anchor="w",
+        ).pack(fill="x", padx=SPACE["md"], pady=(SPACE["md"], 0))
+        ctk.CTkLabel(
+            card,
+            text=(
+                f"Normalized score per hole · {len(observations):,} rounds with scores. "
+                "First-to-last is separate from the formal trend analysis."
+            ),
+            text_color=COLORS["muted"],
+            font=font(FONT_SIZES["caption"]),
+            anchor="w",
+        ).pack(fill="x", padx=SPACE["md"], pady=(2, 0))
+        canvas = tk.Canvas(
+            card,
+            height=210,
+            background=COLORS["white"],
+            highlightthickness=0,
+        )
+        canvas.pack(fill="x", expand=True, padx=SPACE["sm"], pady=SPACE["sm"])
+        canvas.bind(
+            "<Configure>",
+            lambda _, target=canvas, data=observations: self._draw_score_history(target, data),
+        )
+        self._draw_score_history(canvas, observations)
+        if len(observations) > 1:
+            change = observations[0]["value"] - observations[-1]["value"]
+            if change > 0:
+                message = f"First-to-last: improved by {change:.1f} strokes/hole"
+            elif change < 0:
+                message = f"First-to-last: increased by {abs(change):.1f} strokes/hole"
+            else:
+                message = "First-to-last: unchanged"
+            ctk.CTkLabel(
+                card,
+                text=message,
+                text_color=COLORS["fairway"] if change >= 0 else COLORS["warning"],
+                font=font(FONT_SIZES["caption"], "bold"),
+                anchor="w",
+            ).pack(fill="x", padx=SPACE["md"], pady=(0, SPACE["sm"]))
+
+    @staticmethod
+    def _draw_score_history(canvas: tk.Canvas, observations: list[dict[str, Any]]) -> None:
+        draw_time_series_chart(canvas, observations, "strokes/hole")
+
+    def _performance_breakdown(self, metrics: dict[str, dict[str, Any]]) -> None:
+        self._section_heading(self.content, "Performance breakdown")
+        card = ctk.CTkFrame(
+            self.content,
+            fg_color=COLORS["white"],
+            border_color=COLORS["border"],
+            border_width=1,
+            corner_radius=CORNER_RADIUS["card"],
+        )
+        card.pack(fill="x", padx=6, pady=(0, SPACE["md"]))
+        for label, key in (
+            ("Fairway accuracy", "fairway_accuracy_pct"),
+            ("Greens in regulation", "gir_pct"),
+            ("Up-and-down success", "up_and_down_pct"),
+            ("Sand-save success", "sand_save_pct"),
+        ):
+            metric = metrics[key]
+            row = ctk.CTkFrame(card, fg_color="transparent")
+            row.pack(fill="x", padx=SPACE["md"], pady=SPACE["xs"])
+            row.grid_columnconfigure(1, weight=1)
+            ctk.CTkLabel(
+                row,
+                text=label,
+                width=170,
+                anchor="w",
+                text_color=COLORS["charcoal"],
+                font=font(FONT_SIZES["caption"]),
+            ).grid(row=0, column=0, sticky="w")
+            bar = ctk.CTkProgressBar(
+                row,
+                height=9,
+                progress_color=COLORS["fairway"],
+                fg_color=COLORS["sage"],
+            )
+            bar.grid(row=0, column=1, sticky="ew", padx=SPACE["sm"])
+            value = metric["value"]
+            bar.set(max(0.0, min(1.0, value / 100)) if value is not None else 0)
+            ctk.CTkLabel(
+                row,
+                text="N/A" if value is None else f"{value:.1f}%",
+                width=64,
+                anchor="e",
+                text_color=COLORS["forest"] if value is not None else COLORS["muted"],
+                font=font(FONT_SIZES["caption"], "bold"),
+            ).grid(row=0, column=2, sticky="e")
+            ctk.CTkLabel(
+                row,
+                text=sample_text(metric),
+                text_color=COLORS["muted"],
+                font=font(FONT_SIZES["caption"]),
+            ).grid(row=1, column=1, sticky="w", padx=SPACE["sm"], pady=(0, 2))
 
     def _section_heading(self, parent, title: str, subtitle: str | None = None) -> None:
         frame = ctk.CTkFrame(parent, fg_color="transparent")
@@ -195,11 +508,23 @@ class DashboardScreen(ctk.CTkFrame):
             font=font(FONT_SIZES["caption"], "bold"),
             anchor="w",
         ).pack(fill="x", padx=SPACE["lg"], pady=(SPACE["md"], SPACE["xs"]))
+        value = metric.get("value")
+        value_text = "N/A" if value is None else (
+            f"{value:,.0f}" if count else f"{value:,.1f}"
+        )
+        unit = "" if value is None else metric.get("unit", "")
         ctk.CTkLabel(
             card,
-            text=format_metric(metric, count=count),
+            text=value_text,
             text_color=COLORS["forest"],
             font=font(FONT_SIZES["kpi"], "bold"),
+            anchor="w",
+        ).pack(fill="x", padx=SPACE["lg"], pady=(0, SPACE["xs"]))
+        ctk.CTkLabel(
+            card,
+            text=unit,
+            text_color=COLORS["charcoal"],
+            font=font(FONT_SIZES["caption"]),
             anchor="w",
         ).pack(fill="x", padx=SPACE["lg"], pady=(0, SPACE["xs"]))
         ctk.CTkLabel(
@@ -274,7 +599,7 @@ class DashboardScreen(ctk.CTkFrame):
             font=font(FONT_SIZES["caption"]),
         ).grid(row=1, column=0, columnspan=2, sticky="w", pady=(0, 2))
 
-    def _empty_state(self, recommendations: dict[str, Any]) -> None:
+    def _empty_state(self) -> None:
         card = ctk.CTkFrame(
             self.content,
             fg_color=COLORS["white"],
@@ -298,7 +623,6 @@ class DashboardScreen(ctk.CTkFrame):
             wraplength=680,
             font=font(FONT_SIZES["body"]),
         ).pack(fill="x", padx=SPACE["xl"], pady=(0, SPACE["lg"]))
-        self._recommendation_panel(recommendations)
 
     def _recent_rounds(self, rounds: list[dict[str, Any]]) -> None:
         self._section_heading(self.content, "Recent rounds")
@@ -316,7 +640,7 @@ class DashboardScreen(ctk.CTkFrame):
             row.pack(fill="x", padx=SPACE["md"], pady=SPACE["xs"])
             ctk.CTkLabel(
                 row,
-                text=round_record["round_date"],
+                text=format_round_date(round_record["round_date"]),
                 text_color=COLORS["forest"],
                 font=font(FONT_SIZES["body"], "bold"),
                 width=100,
@@ -330,8 +654,8 @@ class DashboardScreen(ctk.CTkFrame):
                 justify="left",
             ).pack(side="left", fill="x", expand=True, pady=SPACE["sm"])
 
-    def _recommendation_panel(self, recommendations: dict[str, Any]) -> None:
-        self._section_heading(self.content, "Practice focus", "Threshold-based suggestions, shown without ranking categories.")
+    def _coach_preview(self, recommendations: dict[str, Any]) -> None:
+        self._section_heading(self.content, "Practice focus")
         card = ctk.CTkFrame(
             self.content,
             fg_color=COLORS["white"],
@@ -341,6 +665,13 @@ class DashboardScreen(ctk.CTkFrame):
         )
         card.pack(fill="x", padx=6, pady=(0, SPACE["xl"]))
         triggered = recommendations["recommendations"]
+        ctk.CTkLabel(
+            card,
+            text=f"{len(triggered)} {'category' if len(triggered) == 1 else 'categories'} receiving practice recommendations",
+            text_color=COLORS["forest"],
+            font=font(FONT_SIZES["body"], "bold"),
+            anchor="w",
+        ).pack(fill="x", padx=SPACE["lg"], pady=(SPACE["md"], SPACE["xs"]))
         if not triggered:
             evaluations = recommendations["evaluations"].values()
             message = (
@@ -354,39 +685,24 @@ class DashboardScreen(ctk.CTkFrame):
                 text_color=COLORS["muted"],
                 anchor="w",
                 font=font(FONT_SIZES["body"]),
-            ).pack(anchor="w", padx=SPACE["lg"], pady=SPACE["lg"])
-            return
-
-        for item in triggered:
-            recommendation = ctk.CTkFrame(
+            ).pack(anchor="w", padx=SPACE["lg"], pady=SPACE["xs"])
+        else:
+            ctk.CTkLabel(
                 card,
-                fg_color=COLORS["sage"],
-                corner_radius=CORNER_RADIUS["control"],
-            )
-            recommendation.pack(fill="x", padx=SPACE["md"], pady=SPACE["xs"])
-            ctk.CTkLabel(
-                recommendation,
-                text=item["label"],
-                text_color=COLORS["forest"],
-                font=font(FONT_SIZES["body"], "bold"),
-                anchor="w",
-            ).pack(fill="x", padx=SPACE["md"], pady=(SPACE["sm"], 2))
-            ctk.CTkLabel(
-                recommendation,
-                text=(
-                    f"{item['value_display']} · threshold {item['threshold_display']} · "
-                    f"sample {item['sample_size']:,} {item['sample_unit']}"
-                ),
+                text=" · ".join(item["label"] for item in triggered),
                 text_color=COLORS["charcoal"],
                 anchor="w",
                 justify="left",
                 wraplength=720,
-            ).pack(fill="x", padx=SPACE["md"], pady=2)
-            ctk.CTkLabel(
-                recommendation,
-                text=item["practice_recommendation"],
-                text_color=COLORS["charcoal"],
-                anchor="w",
-                justify="left",
-                wraplength=720,
-            ).pack(fill="x", padx=SPACE["md"], pady=(2, SPACE["sm"]))
+                font=font(FONT_SIZES["body"]),
+            ).pack(fill="x", padx=SPACE["lg"], pady=(0, SPACE["sm"]))
+        ctk.CTkButton(
+            card,
+            text="View Practice Recommendations",
+            command=lambda: self.winfo_toplevel().show_screen(ImprovementCoachScreen),
+            fg_color=COLORS["forest"],
+            hover_color=COLORS["fairway"],
+            text_color=COLORS["white"],
+            corner_radius=CORNER_RADIUS["control"],
+            font=font(FONT_SIZES["caption"], "bold"),
+        ).pack(anchor="e", padx=SPACE["lg"], pady=(SPACE["xs"], SPACE["md"]))

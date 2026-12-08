@@ -417,6 +417,7 @@ class RecommendationCalculationIntegrationTests(unittest.TestCase):
                     evaluations=[],
                 )
                 coach._evaluation_card = coach.evaluations.append
+                coach._coach_overview = lambda _: None
 
                 def refresh_putting_evaluation():
                     coach.evaluations.clear()
@@ -527,6 +528,7 @@ class RecommendationCalculationIntegrationTests(unittest.TestCase):
                     evaluations=[],
                 )
                 coach._evaluation_card = coach.evaluations.append
+                coach._coach_overview = lambda _: None
 
                 def driving_evaluation():
                     coach.evaluations.clear()

@@ -9,7 +9,7 @@ from collections.abc import Mapping
 import customtkinter as ctk
 
 from database import CLUB_NAMES, Database, DatabaseError, ValidationError
-from screens.theme import COLORS, CORNER_RADIUS, FONT_SIZES, SPACE, font
+from screens.theme import COLORS, CORNER_RADIUS, FONT_SIZES, SPACE, ScrollableFrame, font
 
 
 CLUB_GROUPS = (
@@ -106,7 +106,7 @@ class ClubDistancesScreen(ctk.CTkFrame):
         content.grid_columnconfigure(1, weight=1, uniform="club_columns")
         content.grid_rowconfigure(1, weight=1)
 
-        self.input_list = ctk.CTkScrollableFrame(
+        self.input_list = ScrollableFrame(
             content,
             fg_color=COLORS["white"],
             scrollbar_button_color=COLORS["fairway"],
@@ -114,7 +114,7 @@ class ClubDistancesScreen(ctk.CTkFrame):
             corner_radius=CORNER_RADIUS["card"],
         )
         self.input_list.grid(row=1, column=0, sticky="nsew", padx=(0, 8), pady=(0, 8))
-        self.chart_list = ctk.CTkScrollableFrame(
+        self.chart_list = ScrollableFrame(
             content,
             fg_color=COLORS["white"],
             scrollbar_button_color=COLORS["fairway"],

@@ -4,7 +4,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from calculations.recommendations import generate_recommendations
-from calculations.statistics import calculate_statistics
+from calculations.statistics import calculate_observation_series, calculate_statistics
 
 
 def format_metric(metric: Mapping[str, Any], *, count: bool = False) -> str:
@@ -39,6 +39,7 @@ def build_dashboard_view(rounds: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "trends": stats["trends"],
         "directional_patterns": stats["directional_patterns"],
         "recommendations": generate_recommendations(stats),
+        "score_history": calculate_observation_series(records)["score_per_hole"],
         # Database.list_rounds() already orders newest-first.
         "recent_rounds": records[:5],
         "round_count": len(records),

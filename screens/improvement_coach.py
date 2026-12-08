@@ -7,7 +7,7 @@ import customtkinter as ctk
 from calculations.recommendations import generate_recommendations
 from calculations.statistics import calculate_statistics
 from database import Database, DatabaseError, ValidationError
-from screens.theme import COLORS, CORNER_RADIUS, FONT_SIZES, SPACE, font
+from screens.theme import COLORS, CORNER_RADIUS, FONT_SIZES, SPACE, ScrollableFrame, font
 
 
 HANDEDNESS_OPTIONS = {
@@ -57,7 +57,7 @@ class ImprovementCoachScreen(ctk.CTkFrame):
         profile.pack(fill="x", padx=SPACE["xl"], pady=(0, SPACE["sm"]))
         ctk.CTkLabel(
             profile,
-            text="Golfer handedness (used only to tailor possible driving factors):",
+            text="Golfer handedness",
             text_color=COLORS["charcoal"],
             anchor="w",
             font=font(FONT_SIZES["body"], "bold"),
@@ -73,6 +73,9 @@ class ImprovementCoachScreen(ctk.CTkFrame):
             button_color=COLORS["fairway"],
             button_hover_color=COLORS["forest"],
             text_color=COLORS["white"],
+            dropdown_fg_color=COLORS["forest"],
+            dropdown_hover_color=COLORS["fairway"],
+            dropdown_text_color=COLORS["white"],
             corner_radius=CORNER_RADIUS["control"],
             font=font(FONT_SIZES["caption"], "bold"),
         )
@@ -87,14 +90,14 @@ class ImprovementCoachScreen(ctk.CTkFrame):
 
         ctk.CTkLabel(
             self,
-            text="Each category is evaluated independently. Suggested factors are practice hypotheses, not swing diagnoses.",
+            text="Recommendations use recorded performance. Handedness only tailors possible driving factors; these are practice hypotheses, not diagnoses.",
             text_color=COLORS["muted"],
             anchor="w",
             justify="left",
             wraplength=800,
             font=font(FONT_SIZES["body"]),
         ).pack(fill="x", padx=SPACE["xl"], pady=(0, SPACE["sm"]))
-        self.content = ctk.CTkScrollableFrame(
+        self.content = ScrollableFrame(
             self,
             fg_color="transparent",
             scrollbar_button_color=COLORS["fairway"],
@@ -129,6 +132,7 @@ class ImprovementCoachScreen(ctk.CTkFrame):
         """Recalculate evaluations and drill choices from the current database."""
         for child in self.content.winfo_children():
             child.destroy()
+        self._collapsible_cards: dict[str, tuple[ctk.CTkFrame, ctk.CTkButton, bool]] = {}
 
         rounds = self.database.list_rounds()
         preferences = self.database.get_user_preferences()
@@ -142,6 +146,7 @@ class ImprovementCoachScreen(ctk.CTkFrame):
             calculate_statistics(rounds),
             golfer_handedness=handedness,
         )
+        self._coach_overview(len(recommendations["recommendations"]))
         if not rounds:
             ctk.CTkLabel(
                 self.content,
@@ -156,8 +161,66 @@ class ImprovementCoachScreen(ctk.CTkFrame):
         for evaluation in recommendations["evaluations"].values():
             self._evaluation_card(evaluation)
 
+    def _coach_overview(self, recommendation_count: int) -> None:
+        overview = ctk.CTkFrame(
+            self.content,
+            fg_color=COLORS["white"],
+            border_color=COLORS["border"],
+            border_width=1,
+            corner_radius=CORNER_RADIUS["card"],
+        )
+        overview.pack(fill="x", padx=7, pady=(SPACE["sm"], SPACE["xs"]))
+        count_label = "category" if recommendation_count == 1 else "categories"
+        ctk.CTkLabel(
+            overview,
+            text=f"{recommendation_count:,} {count_label} receiving practice recommendations",
+            text_color=COLORS["forest"],
+            font=font(FONT_SIZES["body"], "bold"),
+            anchor="w",
+        ).pack(side="left", padx=SPACE["md"], pady=SPACE["md"])
+        controls = ctk.CTkFrame(overview, fg_color="transparent")
+        controls.pack(side="right", padx=SPACE["sm"], pady=SPACE["sm"])
+        ctk.CTkButton(
+            controls,
+            text="Expand All",
+            width=92,
+            height=32,
+            command=lambda: self._set_all_expanded(True),
+            fg_color=COLORS["sage"],
+            hover_color=COLORS["border"],
+            text_color=COLORS["charcoal"],
+            corner_radius=CORNER_RADIUS["control"],
+            font=font(FONT_SIZES["caption"], "bold"),
+        ).pack(side="left", padx=SPACE["xs"])
+        ctk.CTkButton(
+            controls,
+            text="Collapse All",
+            width=98,
+            height=32,
+            command=lambda: self._set_all_expanded(False),
+            fg_color=COLORS["sage"],
+            hover_color=COLORS["border"],
+            text_color=COLORS["charcoal"],
+            corner_radius=CORNER_RADIUS["control"],
+            font=font(FONT_SIZES["caption"], "bold"),
+        ).pack(side="left")
+
+    def _set_expanded(self, metric_key: str, expanded: bool) -> None:
+        body, button, _ = self._collapsible_cards[metric_key]
+        if expanded:
+            body.pack(fill="x", padx=SPACE["md"], pady=(0, SPACE["md"]))
+        else:
+            body.pack_forget()
+        button.configure(text="⌃" if expanded else "⌄")
+        self._collapsible_cards[metric_key] = (body, button, expanded)
+
+    def _set_all_expanded(self, expanded: bool) -> None:
+        for metric_key in self._collapsible_cards:
+            self._set_expanded(metric_key, expanded)
+
     def _evaluation_card(self, evaluation: dict) -> None:
         status = evaluation["recommendation_status"]
+        metric_key = evaluation["metric_key"]
         border_color = {
             "recommendation": COLORS["gold"],
             "no_recommendation": COLORS["fairway"],
@@ -172,115 +235,150 @@ class ImprovementCoachScreen(ctk.CTkFrame):
             corner_radius=CORNER_RADIUS["card"],
         )
         card.pack(fill="x", padx=7, pady=SPACE["sm"])
+        header = ctk.CTkFrame(card, fg_color="transparent")
+        header.pack(fill="x", padx=SPACE["md"], pady=(SPACE["sm"], 0))
+        header.grid_columnconfigure(0, weight=1)
         ctk.CTkLabel(
-            card,
+            header,
             text=evaluation["label"],
             text_color=COLORS["forest"],
-            font=font(FONT_SIZES["section_title"], "bold"),
+            font=font(FONT_SIZES["card_title"], "bold"),
             anchor="w",
-        ).pack(fill="x", padx=SPACE["md"], pady=(SPACE["md"], SPACE["xs"]))
-
-        details = (
-            ("Current metric", evaluation["value_display"]),
-            ("Threshold", evaluation["threshold_display"]),
-            (
-                "Contributing sample",
-                f"{evaluation['sample_size']:,} {evaluation['sample_unit']} "
-                f"(minimum {evaluation['minimum_sample_size']:,} "
-                f"{evaluation['sample_unit']})",
-            ),
-            ("Status", evaluation["message"]),
-            ("Performance pattern", evaluation["performance_pattern"]),
-        )
+        ).grid(row=0, column=0, sticky="w")
         status_colors = {
             "recommendation": COLORS["warning"],
             "no_recommendation": COLORS["fairway"],
             "insufficient_data": COLORS["muted"],
             "unavailable": COLORS["muted"],
         }
-        for label, value in details:
-            text_color = status_colors.get(status, COLORS["muted"]) if label == "Status" else COLORS["charcoal"]
-            ctk.CTkLabel(
-                card,
-                text=f"{label}: {value}",
-                anchor="w",
-                justify="left",
-                wraplength=760,
-                text_color=text_color,
-                font=font(FONT_SIZES["caption"], "bold") if label == "Status" else font(FONT_SIZES["caption"]),
-            ).pack(fill="x", padx=SPACE["md"], pady=2)
-
+        ctk.CTkLabel(
+            header,
+            text=evaluation["message"].upper(),
+            text_color=status_colors.get(status, COLORS["muted"]),
+            font=font(FONT_SIZES["caption"], "bold"),
+            anchor="e",
+        ).grid(row=0, column=1, sticky="e", padx=SPACE["sm"])
+        toggle = ctk.CTkButton(
+            header,
+            text="⌄",
+            width=32,
+            height=30,
+            command=lambda key=metric_key: self._set_expanded(
+                key, not self._collapsible_cards[key][2]
+            ),
+            fg_color=COLORS["sage"],
+            hover_color=COLORS["border"],
+            text_color=COLORS["forest"],
+            corner_radius=CORNER_RADIUS["control"],
+            font=font(FONT_SIZES["body"], "bold"),
+        )
+        toggle.grid(row=0, column=2, sticky="e")
+        drill_count = len(evaluation["practice_drills"])
+        ctk.CTkLabel(
+            card,
+            text=(
+                f"Current: {evaluation['value_display']}  ·  "
+                f"Threshold: {evaluation['threshold_display']}  ·  "
+                f"{drill_count:,} {'drill' if drill_count == 1 else 'drills'}"
+            ),
+            text_color=COLORS["charcoal"],
+            anchor="w",
+            justify="left",
+            wraplength=700,
+            font=font(FONT_SIZES["caption"]),
+        ).pack(fill="x", padx=SPACE["md"], pady=(2, SPACE["sm"]))
+        body = ctk.CTkFrame(card, fg_color="transparent")
+        self._collapsible_cards[metric_key] = (body, toggle, False)
+        ctk.CTkLabel(
+            body,
+            text=(
+                f"Contributing sample: {evaluation['sample_size']:,} "
+                f"{evaluation['sample_unit']} (minimum "
+                f"{evaluation['minimum_sample_size']:,} {evaluation['sample_unit']})"
+            ),
+            text_color=COLORS["muted"],
+            anchor="w",
+            font=font(FONT_SIZES["caption"]),
+        ).pack(fill="x", pady=2)
+        ctk.CTkLabel(
+            body,
+            text=f"Performance pattern: {evaluation['performance_pattern']}",
+            text_color=COLORS["charcoal"],
+            anchor="w",
+            justify="left",
+            wraplength=700,
+            font=font(FONT_SIZES["caption"]),
+        ).pack(fill="x", pady=2)
         if status != "recommendation":
+            message = (
+                "A practice plan will appear when more data is available."
+                if status in {"insufficient_data", "unavailable"}
+                else "This metric does not currently meet its recommendation rule."
+            )
             ctk.CTkLabel(
-                card,
-                text=(
-                    "A practice plan will appear when more data is available."
-                    if status in {"insufficient_data", "unavailable"}
-                    else "This metric does not currently meet its recommendation rule."
-                ),
+                body,
+                text=message,
                 anchor="w",
                 justify="left",
-                wraplength=760,
+                wraplength=700,
                 text_color=COLORS["muted"],
                 font=font(FONT_SIZES["caption"]),
-            ).pack(fill="x", padx=SPACE["md"], pady=(SPACE["xs"], SPACE["md"]))
+            ).pack(fill="x", pady=(SPACE["xs"], 0))
             return
 
         ctk.CTkLabel(
-            card,
+            body,
             text="PERFORMANCE FINDING",
             text_color=COLORS["muted"],
             font=font(FONT_SIZES["caption"], "bold"),
             anchor="w",
-        ).pack(fill="x", padx=SPACE["md"], pady=(SPACE["sm"], 2))
+        ).pack(fill="x", pady=(SPACE["sm"], 2))
         ctk.CTkLabel(
-            card,
+            body,
             text=evaluation["why_recommended"],
             anchor="w",
             justify="left",
             wraplength=760,
             text_color=COLORS["charcoal"],
             font=font(FONT_SIZES["body"]),
-        ).pack(fill="x", padx=SPACE["md"], pady=(0, SPACE["xs"]))
+        ).pack(fill="x", pady=(0, SPACE["xs"]))
         ctk.CTkLabel(
-            card,
+            body,
             text="POTENTIAL CONTRIBUTING FACTORS",
             text_color=COLORS["muted"],
             font=font(FONT_SIZES["caption"], "bold"),
             anchor="w",
-        ).pack(fill="x", padx=SPACE["md"], pady=(SPACE["xs"], 2))
+        ).pack(fill="x", pady=(SPACE["xs"], 2))
         ctk.CTkLabel(
-            card,
+            body,
             text=" ".join(evaluation["potential_factors"]),
             anchor="w",
             justify="left",
             wraplength=760,
             text_color=COLORS["charcoal"],
             font=font(FONT_SIZES["body"]),
-        ).pack(fill="x", padx=SPACE["md"], pady=(0, SPACE["sm"]))
+        ).pack(fill="x", pady=(0, SPACE["sm"]))
         ctk.CTkLabel(
-            card,
+            body,
             text="RECOMMENDED PRACTICE",
             anchor="w",
             justify="left",
             wraplength=760,
             text_color=COLORS["forest"],
             font=font(FONT_SIZES["caption"], "bold"),
-        ).pack(fill="x", padx=SPACE["md"], pady=(SPACE["xs"], 2))
+        ).pack(fill="x", pady=(SPACE["xs"], 2))
         ctk.CTkLabel(
-            card,
+            body,
             text=evaluation["practice_recommendation"],
             anchor="w",
             justify="left",
             wraplength=760,
             text_color=COLORS["charcoal"],
             font=font(FONT_SIZES["body"], "bold"),
-        ).pack(fill="x", padx=SPACE["md"], pady=(0, SPACE["xs"]))
+        ).pack(fill="x", pady=(0, SPACE["xs"]))
 
         for drill in evaluation["practice_drills"]:
-            self._drill_card(card, drill)
-
-        ctk.CTkLabel(card, text="", height=SPACE["xs"]).pack()
+            self._drill_card(body, drill)
 
     def _drill_card(self, parent, drill: dict) -> None:
         drill_frame = ctk.CTkFrame(
@@ -290,7 +388,7 @@ class ImprovementCoachScreen(ctk.CTkFrame):
             border_color=COLORS["border"],
             border_width=1,
         )
-        drill_frame.pack(fill="x", padx=SPACE["md"], pady=SPACE["xs"])
+        drill_frame.pack(fill="x", padx=SPACE["xs"], pady=SPACE["xs"])
         ctk.CTkLabel(
             drill_frame,
             text=f"{drill['name']} · {drill['performance_category']}",

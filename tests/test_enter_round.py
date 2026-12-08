@@ -7,7 +7,7 @@ from screens.enter_round import parse_round_form
 
 
 def base_form(**values):
-    form = {"round_date": "2026-06-01", "course_name": "", "holes_played": "18", "gross_score": "90"}
+    form = {"round_date": "06/01/26", "course_name": "", "holes_played": "18", "gross_score": "90"}
     form.update(values)
     return form
 
@@ -19,6 +19,19 @@ class EnterRoundValidationTests(unittest.TestCase):
         self.assertIsNone(data["average_driving_distance_yd"])
         self.assertIsNone(data["greens_in_regulation"])
         self.assertIsNone(penalties)
+
+    def test_entered_dates_normalize_to_iso_and_preserve_existing_storage(self):
+        for entered, expected in (
+            ("12/12/26", "2026-12-12"),
+            ("11/07/26", "2026-11-07"),
+        ):
+            with self.subTest(entered=entered):
+                data, _ = parse_round_form(base_form(round_date=entered))
+                self.assertEqual(data["round_date"], expected)
+                with tempfile.TemporaryDirectory() as directory:
+                    with Database(Path(directory) / "date.db") as database:
+                        round_id = database.save_round(data)
+                        self.assertEqual(database.get_round(round_id)["round_date"], expected)
 
     def test_complete_round_and_recorded_zeroes(self):
         form = base_form(
@@ -120,6 +133,11 @@ class EnterRoundValidationTests(unittest.TestCase):
     def test_invalid_forms_are_rejected(self):
         invalid_forms = [
             base_form(round_date="2026-02-30"),
+            base_form(round_date="02/29/01"),
+            base_form(round_date="11/31/26"),
+            base_form(round_date="11/07/2026"),
+            base_form(round_date="2026-11-07"),
+            base_form(round_date="1/2/26"),
             base_form(holes_played=""),
             base_form(gross_score=""),
             base_form(holes_played="9", gross_score="8"),

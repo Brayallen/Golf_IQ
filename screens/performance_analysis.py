@@ -10,8 +10,10 @@ import customtkinter as ctk
 from calculations.recommendations import generate_recommendations
 from calculations.statistics import calculate_statistics
 from database import Database
+from .chart_utils import draw_time_series_chart
+from .date_format import format_round_date
 from .performance_analysis_data import build_analysis_view
-from .theme import COLORS, CORNER_RADIUS, FONT_SIZES, SPACE, font
+from .theme import COLORS, CORNER_RADIUS, FONT_SIZES, SPACE, ScrollableFrame, font
 
 
 class PerformanceAnalysisScreen(ctk.CTkFrame):
@@ -27,6 +29,17 @@ class PerformanceAnalysisScreen(ctk.CTkFrame):
         "penalties_per_hole": "Penalties per hole",
         "up_and_down_pct": "Up-and-down success",
         "sand_save_pct": "Sand-save success",
+    }
+    TREND_BETTER_DIRECTION = {
+        "score_per_hole": "decreasing",
+        "putts_per_hole": "decreasing",
+        "driving_average_yd": "increasing",
+        "fairway_accuracy_pct": "increasing",
+        "gir_pct": "increasing",
+        "three_putt_pct": "decreasing",
+        "penalties_per_hole": "decreasing",
+        "up_and_down_pct": "increasing",
+        "sand_save_pct": "increasing",
     }
 
     def __init__(self, master, database: Database):
@@ -54,7 +67,7 @@ class PerformanceAnalysisScreen(ctk.CTkFrame):
             corner_radius=CORNER_RADIUS["control"],
             font=font(FONT_SIZES["body"], "bold"),
         ).pack(side="right")
-        self.content = ctk.CTkScrollableFrame(
+        self.content = ScrollableFrame(
             self,
             fg_color="transparent",
             scrollbar_button_color=COLORS["fairway"],
@@ -158,7 +171,9 @@ class PerformanceAnalysisScreen(ctk.CTkFrame):
             ("Scoring", (("Average score · 9 holes", "score_9_hole"), ("Average score · 18 holes", "score_18_hole"))),
             ("Putting", (("Putts · 9-hole rounds", "putts_per_9_hole_round"), ("Putts · 18-hole rounds", "putts_per_18_hole_round"), ("Three-or-more-putt holes", "three_putt_pct"))),
             ("Driving", (("Weighted driving average", "driving_average_yd"),)),
-            ("Short Game", (("Up-and-down success", "up_and_down_pct"), ("Sand-save success", "sand_save_pct"))),
+            ("Approach", (("Greens in regulation", "gir_pct"),)),
+            ("Short Game", (("Up-and-down success", "up_and_down_pct"),)),
+            ("Bunker Play", (("Sand-save success", "sand_save_pct"),)),
             ("Penalties", (("Penalties · 9-hole rounds", "penalties_per_9_hole_round"), ("Penalties · 18-hole rounds", "penalties_per_18_hole_round"), ("Penalties · 18-hole equivalent", "penalties_18_hole_equivalent"))),
         )
         self._section_heading(self.content, "By category")
@@ -214,12 +229,19 @@ class PerformanceAnalysisScreen(ctk.CTkFrame):
             font=font(FONT_SIZES["caption"], "bold"),
             anchor="w",
         ).pack(fill="x", padx=SPACE["md"], pady=(SPACE["md"], SPACE["xs"]))
-        value = self._format_metric(metric.get("value"), metric.get("unit", ""))
+        numeric_value = metric.get("value")
         ctk.CTkLabel(
             card,
-            text=value,
+            text="N/A" if numeric_value is None else f"{numeric_value:,.1f}",
             text_color=COLORS["forest"],
             font=font(FONT_SIZES["kpi"], "bold"),
+            anchor="w",
+        ).pack(fill="x", padx=SPACE["md"], pady=(0, SPACE["xs"]))
+        ctk.CTkLabel(
+            card,
+            text="" if numeric_value is None else metric.get("unit", ""),
+            text_color=COLORS["charcoal"],
+            font=font(FONT_SIZES["caption"]),
             anchor="w",
         ).pack(fill="x", padx=SPACE["md"], pady=(0, SPACE["xs"]))
         ctk.CTkLabel(
@@ -339,6 +361,15 @@ class PerformanceAnalysisScreen(ctk.CTkFrame):
                     anchor="w",
                     font=font(FONT_SIZES["caption"]),
                 ).pack(side="left")
+                count = pattern["counts"][direction]
+                ctk.CTkLabel(
+                    row,
+                    text=f"{count:,} misses" if pattern["complete_rounds"] else "N/A",
+                    text_color=COLORS["muted"],
+                    width=82,
+                    anchor="e",
+                    font=font(FONT_SIZES["caption"]),
+                ).pack(side="right", padx=(SPACE["xs"], 0))
                 if percentage is not None:
                     bar = ctk.CTkProgressBar(
                         row,
@@ -352,10 +383,10 @@ class PerformanceAnalysisScreen(ctk.CTkFrame):
                     row,
                     text="N/A" if percentage is None else f"{percentage:.1f}%",
                     text_color=COLORS["muted"],
-                    width=64,
+                    width=56,
                     anchor="e",
                     font=font(FONT_SIZES["caption"]),
-                ).pack(side="right")
+                ).pack(side="right", padx=(SPACE["xs"], 0))
 
     @staticmethod
     def _format_metric(value: Any, unit: str) -> str:
@@ -369,53 +400,25 @@ class PerformanceAnalysisScreen(ctk.CTkFrame):
 
     @staticmethod
     def _draw_line_chart(canvas: tk.Canvas, chart: dict[str, Any]) -> None:
-        canvas.delete("all")
-        observations = chart["observations"]
-        width = max(canvas.winfo_width(), 300)
-        height = max(canvas.winfo_height(), 180)
-        left, right, top, bottom = 58, width - 20, 24, height - 34
-        canvas.create_text(left, 11, text=chart["unit"], anchor="w", fill=COLORS["muted"])
-        if not observations:
-            canvas.create_text(width / 2, height / 2, text="Not enough recorded data", fill=COLORS["muted"])
-            return
-
-        values = [item["value"] for item in observations]
-        low, high = min(values), max(values)
-        if high == low:
-            padding = max(abs(high) * 0.05, 0.5)
-            low, high = low - padding, high + padding
-        else:
-            padding = (high - low) * 0.12
-            low, high = low - padding, high + padding
-        canvas.create_line(left, top, left, bottom, fill=COLORS["border"])
-        canvas.create_line(left, bottom, right, bottom, fill=COLORS["border"])
-        canvas.create_text(left - 7, top, text=f"{high:.1f}", anchor="e", fill=COLORS["muted"])
-        canvas.create_text(left - 7, bottom, text=f"{low:.1f}", anchor="e", fill=COLORS["muted"])
-        points = []
-        for index, value in enumerate(values):
-            x = left if len(values) == 1 else left + index * (right - left) / (len(values) - 1)
-            y = bottom - (value - low) * (bottom - top) / (high - low)
-            points.append((x, y))
-        if len(points) >= 2:
-            canvas.create_line(
-                *[coordinate for point in points for coordinate in point],
-                fill=COLORS["fairway"],
-                width=2,
-            )
-        for x, y in points:
-            canvas.create_oval(x - 3, y - 3, x + 3, y + 3, fill=COLORS["gold"], outline="")
-        first_date, last_date = observations[0]["round_date"], observations[-1]["round_date"]
-        canvas.create_text(left, height - 10, text=first_date, anchor="w", fill=COLORS["muted"])
-        if last_date != first_date:
-            canvas.create_text(right, height - 10, text=last_date, anchor="e", fill=COLORS["muted"])
+        draw_time_series_chart(
+            canvas,
+            chart["observations"],
+            chart["unit"],
+        )
 
     @staticmethod
     def _draw_club_chart(canvas: tk.Canvas, chart: dict[str, Any]) -> None:
         canvas.delete("all")
         clubs = chart["clubs"]
-        width = max(canvas.winfo_width(), 300)
-        height = max(canvas.winfo_height(), 180)
-        label_width, right, top = 84, width - 50, 16
+        width = canvas.winfo_width()
+        height = canvas.winfo_height()
+        width = width if width > 1 else 320
+        height = height if height > 1 else 210
+        label_width = 88
+        plot_left = label_width + 8
+        value_width = 78
+        plot_right = width - value_width - 10
+        top, bottom = 34, height - 30
         values = [
             distance
             for club in clubs
@@ -423,12 +426,34 @@ class PerformanceAnalysisScreen(ctk.CTkFrame):
             if distance is not None
         ]
         if not values:
-            canvas.create_text(width / 2, height / 2, text="No club distances recorded", fill=COLORS["muted"])
+            canvas.create_text(
+                width / 2,
+                height / 2,
+                text="No club distances recorded",
+                fill=COLORS["muted"],
+            )
             return
         maximum = max(values) or 1
-        canvas.create_text(label_width, 9, text="0 yd", anchor="w", fill=COLORS["muted"])
-        canvas.create_text(right, 9, text=f"{maximum:.1f} yd", anchor="e", fill=COLORS["muted"])
-        row_height = max(28, (height - top - 18) / len(clubs))
+        for index in range(5):
+            position = plot_left + index * (plot_right - plot_left) / 4
+            tick = maximum * index / 4
+            canvas.create_line(
+                position,
+                top,
+                position,
+                bottom,
+                fill=COLORS["sage"],
+                width=1,
+            )
+            canvas.create_text(
+                position,
+                top - 8,
+                text=f"{tick:.1f} yd",
+                anchor="s",
+                fill=COLORS["muted"],
+                font=("Avenir Next", 9),
+            )
+        row_height = (bottom - top) / max(len(clubs), 1)
         for index, club in enumerate(clubs):
             y = top + index * row_height + row_height / 2
             canvas.create_text(label_width - 6, y, text=club["club_name"], anchor="e", fill=COLORS["charcoal"])
@@ -439,17 +464,37 @@ class PerformanceAnalysisScreen(ctk.CTkFrame):
                 value = club.get(key)
                 if value is None:
                     continue
-                x_end = label_width + value / maximum * (right - label_width)
-                canvas.create_line(label_width, y + offset, x_end, y + offset, fill=color, width=5)
+                x_end = plot_left + value / maximum * (plot_right - plot_left)
+                canvas.create_line(
+                    plot_left,
+                    y + offset,
+                    x_end,
+                    y + offset,
+                    fill=color,
+                    width=4,
+                )
                 canvas.create_text(
-                    min(x_end + 4, right),
+                    width - 6,
                     y + offset,
                     text=f"{value:.1f} yd",
-                    anchor="w",
+                    anchor="e",
                     fill=COLORS["charcoal"],
+                    font=("Avenir Next", 9),
                 )
-        canvas.create_text(label_width, height - 8, text="Average", anchor="w", fill=COLORS["fairway"])
-        canvas.create_text(label_width + 95, height - 8, text="Longest", anchor="w", fill=COLORS["warning"])
+        canvas.create_text(
+            label_width,
+            height - 8,
+            text="Average",
+            anchor="w",
+            fill=COLORS["fairway"],
+        )
+        canvas.create_text(
+            label_width + 95,
+            height - 8,
+            text="Longest",
+            anchor="w",
+            fill=COLORS["warning"],
+        )
 
     def _trend_table(self, trends: dict[str, dict[str, Any]]) -> None:
         card = ctk.CTkFrame(
@@ -482,16 +527,26 @@ class PerformanceAnalysisScreen(ctk.CTkFrame):
             direction = trend["direction"].replace("_", " ").title()
             if trend["direction"] == "insufficient_data":
                 comparison = f"{direction} · recent {trend['recent_observations']} observations, previous {trend['previous_observations']} observations"
+                trend_color = COLORS["muted"]
             else:
+                if trend["direction"] == "stable":
+                    trend_state = "Stable"
+                    trend_color = COLORS["muted"]
+                elif trend["direction"] == self.TREND_BETTER_DIRECTION[key]:
+                    trend_state = "Improving"
+                    trend_color = COLORS["fairway"]
+                else:
+                    trend_state = "Declining"
+                    trend_color = COLORS["warning"]
                 comparison = (
                     f"Recent {trend['recent_mean']:.1f} {trend['unit']} "
                     f"(n={trend['recent_observations']}) · previous {trend['previous_mean']:.1f} {trend['unit']} "
-                    f"(n={trend['previous_observations']}) · {direction}"
+                    f"(n={trend['previous_observations']}) · {trend_state}"
                 )
             ctk.CTkLabel(
                 card,
                 text=f"{label}: {comparison}",
-                text_color=COLORS["charcoal"],
+                text_color=trend_color,
                 anchor="w",
                 justify="left",
                 font=font(FONT_SIZES["caption"]),
@@ -527,7 +582,7 @@ class PerformanceAnalysisScreen(ctk.CTkFrame):
             round_record = comparison["round"]
             course = f" · {round_record['course_name']}" if round_record.get("course_name") else ""
             title = (
-                f"{round_record['round_date']} · {round_record['holes_played']} holes · "
+                f"{format_round_date(round_record['round_date'])} · {round_record['holes_played']} holes · "
                 f"{round_record['gross_score']} strokes{course}"
             )
             ctk.CTkLabel(

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
 import math
 from typing import Any, Mapping
 from uuid import uuid4
@@ -11,7 +10,8 @@ from tkinter import messagebox
 import customtkinter as ctk
 
 from database import Database, PENALTY_CATEGORIES, ValidationError
-from screens.theme import COLORS, CORNER_RADIUS, FONT_SIZES, SPACE, font
+from screens.date_format import format_round_date, parse_round_date, today_round_date
+from screens.theme import COLORS, CORNER_RADIUS, FONT_SIZES, SPACE, ScrollableFrame, font
 
 
 COUNT_FIELDS = {
@@ -44,9 +44,9 @@ def parse_round_form(values: Mapping[str, str]) -> tuple[dict[str, Any], dict[st
     if not data["round_date"]:
         raise ValidationError("Enter the round date.")
     try:
-        date.fromisoformat(data["round_date"])
+        data["round_date"] = parse_round_date(data["round_date"])
     except ValueError as exc:
-        raise ValidationError("Enter the date in YYYY-MM-DD format.") from exc
+        raise ValidationError("Enter a valid date in MM/DD/YY format.") from exc
 
     for field in COUNT_FIELDS:
         raw = values.get(field, "").strip()
@@ -144,25 +144,60 @@ class EnterRoundScreen(ctk.CTkFrame):
             wraplength=760,
             font=font(FONT_SIZES["body"]),
         ).pack(anchor="w", padx=SPACE["xl"], pady=(0, SPACE["sm"]))
-        self.view_selector = ctk.CTkSegmentedButton(
+        self._selected_round_view = "New Round"
+        self._hovered_round_view: str | None = None
+        self._round_view_hover_generation = 0
+        self._view_selector_buttons: dict[str, ctk.CTkButton] = {}
+        self.view_selector = ctk.CTkFrame(
             self,
-            values=["New Round", "Round History"],
-            command=self._switch_view,
-            selected_color=COLORS["forest"],
-            selected_hover_color=COLORS["fairway"],
-            unselected_color=COLORS["sage"],
-            unselected_hover_color=COLORS["border"],
-            text_color=COLORS["charcoal"],
+            fg_color=COLORS["sage"],
             corner_radius=CORNER_RADIUS["control"],
-            font=font(FONT_SIZES["body"], "bold"),
+            border_width=0,
         )
         self.view_selector.pack(anchor="w", padx=SPACE["xl"], pady=(0, SPACE["sm"]))
-        self.view_selector.set("New Round")
+        for column, value in enumerate(("New Round", "Round History")):
+            self.view_selector.grid_columnconfigure(
+                column,
+                weight=1,
+                uniform="round_view_tabs",
+            )
+            button = ctk.CTkButton(
+                self.view_selector,
+                text=value,
+                command=lambda selected=value: self._switch_view(selected),
+                width=156,
+                height=38,
+                fg_color=COLORS["sage"],
+                text_color=COLORS["forest"],
+                hover=False,
+                corner_radius=CORNER_RADIUS["control"],
+                border_width=0,
+                font=font(FONT_SIZES["body"], "bold"),
+            )
+            button.grid(
+                row=0,
+                column=column,
+                sticky="ew",
+                padx=(2, 1) if column == 0 else (1, 2),
+                pady=2,
+            )
+            button.bind(
+                "<Enter>",
+                lambda event, tab=value: self._on_round_view_enter(event, tab),
+                add="+",
+            )
+            button.bind(
+                "<Leave>",
+                lambda event, tab=value: self._on_round_view_leave(event, tab),
+                add="+",
+            )
+            self._view_selector_buttons[value] = button
+        self._style_round_view_buttons()
 
         self.form_view = ctk.CTkFrame(self, fg_color="transparent")
         self.history_view = ctk.CTkFrame(self, fg_color="transparent")
         self.form_view.pack(fill="both", expand=True)
-        body = ctk.CTkScrollableFrame(
+        body = ScrollableFrame(
             self.form_view,
             fg_color="transparent",
             scrollbar_button_color=COLORS["fairway"],
@@ -172,6 +207,7 @@ class EnterRoundScreen(ctk.CTkFrame):
 
         self._section(body, "Round Information")
         self._entry("Round date · required", "round_date")
+        self._helper("Use MM/DD/YY. Two-digit years map to 2000-2099.")
         self._entry("Golf course name · optional", "course_name")
         self._option("Holes played · required", "holes_played", ("", "9", "18"))
         self._entry("Gross score (strokes) · required", "gross_score")
@@ -309,7 +345,12 @@ class EnterRoundScreen(ctk.CTkFrame):
             font=font(FONT_SIZES["caption"], "bold"),
         ).pack(fill="x", pady=(SPACE["xs"], 3))
         variable = ctk.StringVar(value="")
+        if field == "round_date":
+            variable.set(today_round_date())
         self.variables[field] = variable
+        entry_options = {}
+        if field == "round_date":
+            entry_options["placeholder_text"] = "MM/DD/YY"
         ctk.CTkEntry(
             row,
             textvariable=variable,
@@ -320,6 +361,7 @@ class EnterRoundScreen(ctk.CTkFrame):
             text_color=COLORS["charcoal"],
             corner_radius=CORNER_RADIUS["control"],
             font=font(FONT_SIZES["body"]),
+            **entry_options,
         ).pack(anchor="w", fill="x")
 
     def _option(self, label: str, field: str, options: tuple[str, ...]) -> None:
@@ -345,6 +387,9 @@ class EnterRoundScreen(ctk.CTkFrame):
             button_color=COLORS["fairway"],
             button_hover_color=COLORS["forest"],
             text_color=COLORS["white"],
+            dropdown_fg_color=COLORS["forest"],
+            dropdown_hover_color=COLORS["fairway"],
+            dropdown_text_color=COLORS["white"],
             corner_radius=CORNER_RADIUS["control"],
             font=font(FONT_SIZES["body"]),
         ).pack(anchor="w")
@@ -396,11 +441,12 @@ class EnterRoundScreen(ctk.CTkFrame):
         self._operation_id = str(uuid4())
         self.save_button.configure(text="Save Round")
         self.cancel_button.pack_forget()
-        for variable in self.variables.values():
-            variable.set("")
+        self._reset_form_fields()
         self._refresh_history()
 
     def _switch_view(self, selected: str) -> None:
+        self._selected_round_view = selected
+        self._style_round_view_buttons()
         if selected == "Round History":
             self.form_view.pack_forget()
             self.history_view.pack(fill="both", expand=True, padx=16)
@@ -408,6 +454,41 @@ class EnterRoundScreen(ctk.CTkFrame):
         else:
             self.history_view.pack_forget()
             self.form_view.pack(fill="both", expand=True)
+
+    def _on_round_view_enter(self, event, selected: str) -> None:
+        if event.widget is None:
+            return
+        self._round_view_hover_generation += 1
+        self._hovered_round_view = selected
+        self._style_round_view_buttons()
+
+    def _on_round_view_leave(self, event, selected: str) -> None:
+        if event.widget is None:
+            return
+        self._round_view_hover_generation += 1
+        generation = self._round_view_hover_generation
+        self.after_idle(self._clear_round_view_hover, selected, generation)
+
+    def _clear_round_view_hover(self, selected: str, generation: int) -> None:
+        if (
+            self._round_view_hover_generation == generation
+            and self._hovered_round_view == selected
+        ):
+            self._hovered_round_view = None
+            self._style_round_view_buttons()
+
+    def _style_round_view_buttons(self) -> None:
+        for value, button in self._view_selector_buttons.items():
+            if self._hovered_round_view == value:
+                background = COLORS["fairway"]
+                foreground = COLORS["white"]
+            elif self._selected_round_view == value:
+                background = COLORS["forest"]
+                foreground = COLORS["white"]
+            else:
+                background = COLORS["sage"]
+                foreground = COLORS["forest"]
+            button.configure(fg_color=background, text_color=foreground)
 
     def _build_history(self) -> None:
         header = ctk.CTkFrame(self.history_view, fg_color="transparent")
@@ -428,7 +509,7 @@ class EnterRoundScreen(ctk.CTkFrame):
             corner_radius=CORNER_RADIUS["control"],
             font=font(FONT_SIZES["body"], "bold"),
         ).pack(side="right")
-        self.history_list = ctk.CTkScrollableFrame(
+        self.history_list = ScrollableFrame(
             self.history_view,
             fg_color="transparent",
             scrollbar_button_color=COLORS["fairway"],
@@ -458,7 +539,7 @@ class EnterRoundScreen(ctk.CTkFrame):
             )
             card.pack(fill="x", padx=6, pady=SPACE["xs"])
             course = f" · {round_data['course_name']}" if round_data["course_name"] else ""
-            summary = f"{round_data['round_date']}{course} · {round_data['holes_played']} holes · {round_data['gross_score']} strokes"
+            summary = f"{format_round_date(round_data['round_date'])}{course} · {round_data['holes_played']} holes · {round_data['gross_score']} strokes"
             ctk.CTkLabel(
                 card,
                 text=summary,
@@ -498,20 +579,26 @@ class EnterRoundScreen(ctk.CTkFrame):
                 value = round_data["penalties"].get(field.removeprefix("penalty_"))
             else:
                 value = round_data.get(field)
-            variable.set("" if value is None else str(value))
+            if field == "round_date" and value is not None:
+                variable.set(format_round_date(str(value)))
+            else:
+                variable.set("" if value is None else str(value))
         self.save_button.configure(text="Update Round")
         self.cancel_button.pack(side="right", padx=(8, 0))
-        self.message.configure(text=f"Editing round from {round_data['round_date']}.", text_color=COLORS["warning"])
-        self.view_selector.set("New Round")
+        self.message.configure(text=f"Editing round from {format_round_date(round_data['round_date'])}.", text_color=COLORS["warning"])
         self._switch_view("New Round")
 
     def cancel_edit(self) -> None:
         self._editing_id = None
-        for variable in self.variables.values():
-            variable.set("")
+        self._reset_form_fields()
         self.save_button.configure(text="Save Round")
         self.cancel_button.pack_forget()
         self.message.configure(text="Edit cancelled.", text_color=COLORS["muted"])
+
+    def _reset_form_fields(self) -> None:
+        today = today_round_date()
+        for field, variable in self.variables.items():
+            variable.set(today if field == "round_date" else "")
 
     def _delete_round(self, round_id: str) -> None:
         if not messagebox.askyesno("Delete round", "Delete this saved round and its penalty details? This action cannot be undone.", parent=self):

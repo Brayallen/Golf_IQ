@@ -14,6 +14,7 @@ class DashboardDataTests(unittest.TestCase):
         self.assertTrue(view["is_empty"])
         self.assertEqual(view["round_count"], 0)
         self.assertEqual(view["recent_rounds"], [])
+        self.assertEqual(view["score_history"], [])
         self.assertFalse(view["recommendations"]["has_recommendations"])
         self.assertTrue(
             all(
@@ -65,6 +66,7 @@ class DashboardDataTests(unittest.TestCase):
                 self.assertEqual(metrics["penalties_per_18_hole_round"]["value"], 2)
                 self.assertEqual(len(view["recent_rounds"]), 2)
                 self.assertIn("Pine Ridge", view["recent_rounds"][1]["course_name"])
+                self.assertEqual([item["value"] for item in view["score_history"]], [5, 5])
 
     def test_view_refresh_reflects_round_save_edit_and_delete(self):
         with tempfile.TemporaryDirectory() as temp_dir:

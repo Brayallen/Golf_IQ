@@ -3,7 +3,14 @@
 import customtkinter as ctk
 
 from database import Database, DatabaseError
-from screens.theme import COLORS, FONT_SIZES, SPACE, apply_global_theme, font
+from screens.theme import (
+    COLORS,
+    FONT_SIZES,
+    SPACE,
+    apply_global_theme,
+    font,
+    install_scroll_wheel_support,
+)
 from screens.club_distances import ClubDistancesScreen
 from screens.dashboard import DashboardScreen
 from screens.enter_round import EnterRoundScreen
@@ -61,6 +68,7 @@ class GolfIQApp(ctk.CTk):
         self.configure(fg_color=COLORS["ivory"])
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
+        install_scroll_wheel_support(self)
 
         nav = ctk.CTkFrame(self, corner_radius=0, width=232, fg_color=COLORS["forest"])
         nav.grid(row=0, column=0, sticky="nsew")

@@ -35,7 +35,7 @@ Users will manually enter their golf statistics after completing a round. A roun
 - Optional handedness preference: right-handed or left-handed. It is stored separately from round history and may be left unset.
 
 **A. Round Information**
-- Date of round (required).
+- Date of round (required). Accept only zero-padded `MM/DD/YY`; map two-digit years to 2000–2099, validate actual calendar dates, and store internally as ISO `YYYY-MM-DD`.
 - Golf course name (optional).
 - Number of holes played (9 or 18; required).
 - Total gross score (required).
@@ -143,6 +143,9 @@ The application will provide users with a personalized golf performance report.
 - Greens-in-regulation percentage.
 - Average penalty strokes per round by round length and per 18-hole equivalent.
 - Short-game performance.
+- Display dates as `MM/DD/YY` while retaining ISO dates for storage and chronological sorting.
+- Show the licensed Augusta National 12th-hole photograph in `assets/golf_header.jpg` across the full width of the rounded Dashboard hero, with a forest-green fallback when the image is unavailable or cannot be loaded. Crop proportionally without a gradient; place the heading, subtitle, recorded-round count, and most recent date in a solid forest-green information panel directly below the photograph. The panel adjusts its height naturally and stacks statistics at narrow widths.
+- Prioritize compact scoring, weighted driving, fairway-accuracy, and putting-per-hole KPIs; include normalized score history, sample-aware performance bars, and an Improvement Coach shortcut.
 
 **B. Performance Charts**
 - Score progression over time.
@@ -150,6 +153,7 @@ The application will provide users with a personalized golf performance report.
 - Driving distance and accuracy.
 - Iron distances by club.
 - Metric comparisons with each measure shown in its own labeled scale; do not rank or combine unrelated units.
+- Keep chart axes, tick labels, gridlines, and date labels inside the available canvas area; adapt date-label density to the chart width.
 
 **C. Improvement Recommendations**
 
@@ -204,12 +208,14 @@ Displays:
 - Greens in regulation.
 - Recent rounds.
 - Non-ranked recommendations for metrics that meet their thresholds.
+- A rounded photographic hero with a 200–250 px-high proportional image crop above a forest-green information panel containing the heading, subtitle, and dynamic round statistics; the panel reflows at narrow widths.
 
 The user can navigate to other screens using a navigation menu.
 
 **Screen 2: Enter New Round**
 
 The user selects "Enter New Round" from the navigation menu.
+The New Round / Round History selector uses rounded, equal-width tabs: forest green with white text when selected, sage with forest-green text when unselected, and fairway green with white text on hover. Dropdown menus use forest-green backgrounds with white text and fairway-green hover states.
 
 The screen displays input fields organized into categories:
 - Round information.
@@ -222,6 +228,7 @@ The screen displays input fields organized into categories:
 The user enters their statistics and clicks "Save Round."
 
 The application validates the information, saves the round, and updates the dashboard.
+Date entry accepts only zero-padded `MM/DD/YY`; two-digit years map to 2000–2099. The form defaults to today's date in that format and stores dates internally as ISO `YYYY-MM-DD`.
 
 **Screen 3: Club Distances**
 
@@ -250,6 +257,7 @@ The screen displays:
 - Historical trends.
 - Threshold-qualified improvement areas; show strengths only when a positive target is explicitly defined.
 - Comparisons between recent and previous rounds.
+- Dates use `MM/DD/YY`; miss visualizations show classified counts and percentages, and trend states remain distinct from recommendation thresholds.
 
 **Screen 5: Improvement Coach**
 
@@ -260,6 +268,9 @@ The application analyzes all recorded statistics and generates:
 - Personalized practice recommendations and non-ranked cards containing the current metric, threshold, contributing sample, performance pattern, explanation, possible contributing factors, and 2 or 3 actionable drills with instructions and measurable goals.
 - A right-/left-handed golfer preference stored separately from rounds and used only when tailoring possible driving factors; it can remain unset.
 - A non-ranked list of practice areas; the golfer chooses what to prioritize.
+- Recommendation cards are compact and collapsed by default, with independent toggles and Expand All / Collapse All controls.
+
+All five screens support macOS trackpad and standard mouse-wheel scrolling over active content, including nested widgets. Wheel routing must not accumulate bindings, scroll inactive pages, or interfere with popup controls; manual scrollbar use remains available.
 
 ## 8. Platform and Structure
 
@@ -334,6 +345,8 @@ The app will be tested by entering known golf data, comparing every displayed ca
 | What to test | What should happen | How we will know it worked |
 |---|---|---|
 | Launch the application with `python app.py` | The app opens locally, displays the dashboard, and exposes navigation to all five screens. | A tester can complete the startup command and navigate to each screen without an error or crash. |
+| Enter round dates | The form defaults to today and accepts only zero-padded `MM/DD/YY`; invalid calendar dates and other formats are rejected, while saved dates remain ISO internally. | Tests cover zero padding, the 2000–2099 two-digit year rule, leap years, invalid dates, display formatting, and ISO persistence/sorting. |
+| Read and operate form controls | The round-view tabs and dropdown menus use high-contrast states from the GolfIQ palette. | Selected and hovered tabs have white text on green, unselected tabs have forest-green text on sage, popup options have white text on forest green/fairway green, and the selector has no gray border. |
 | Enter a complete 18-hole round | The round can be saved and appears in the dashboard and historical round views. | The saved round has the entered date, optional course, score, putting, driving, approach, short-game, and penalty values; the round count increases by exactly 1. |
 | Enter a complete 9-hole round | The app accepts the round and uses 9 holes as the denominator for applicable calculations. | The saved round records 9 holes, and the dashboard updates using 9-hole values without being treated as an 18-hole round. |
 | Calculate average score for same-length rounds | The app averages scores separately for 9-hole and 18-hole rounds. | For 18-hole test rounds with totals of 80, 86, and 90, the dashboard reports an average of 85.3 for 18-hole rounds. |
@@ -354,7 +367,9 @@ The app will be tested by entering known golf data, comparing every displayed ca
 | Select actionable practice drills | Triggered categories receive relevant structured drills without changing the existing six thresholds. | Tests verify putting, driving (left/right and handedness), approach (short/long), short-game, bunker, and penalty drill selection; missing direction data falls back to general drills. |
 | Refresh personalized practice plans | Drill cards use current round data and handedness after save, edit, or deletion. | Isolated-database lifecycle tests verify directional patterns, recommendation state, and selected drills change after edits and return to insufficient data after deletion. |
 | View the performance dashboard | The dashboard shows score, putts, driving, accuracy, GIR, penalties, and short-game summaries. | Required metrics match known data or are explicitly shown as N/A or "Not enough data yet." |
+| View and resize the Dashboard hero | The hero shows a full-width course photograph above a forest-green information panel; missing images use a forest-green photograph fallback. | The Canvas image is proportionally cropped without a gradient, the photo has rounded top corners, the panel has rounded bottom corners, live statistics remain unclipped and stack when narrow, and both sections remain scrollable. |
 | View performance charts and historical trends | The app plots score, putting, driving, iron, and category data with units and appropriate scales. | Charts contain the correct observations and values, and increasing/decreasing trend tests change the trend indication in the correct direction. |
+| Resize and read charts | Chart labels and axes remain legible as the window changes size. | Automated chart-layout tests verify plot margins, five distinct y-axis ticks, chronological date labels, and reduced date-label density; manual resizing verifies the visual result. |
 | Compare recent rounds | The app compares each metric's latest five valid observations with up to five immediately preceding, non-overlapping observations and labels direction only when both periods have at least three observations. | Known increasing and decreasing data produces the correct direction; insufficient data is labeled and no unlike-unit metrics are ranked against each other. |
 | Generate improvement recommendations | The app uses thresholds or rules to recommend practice in weak categories. | Test data producing high putts, low fairway accuracy, low GIR, high penalties, or low up-and-down success results in the corresponding specified practice recommendation. |
 | Apply recommendation sample limits | The app withholds labels and recommendations until each metric meets its specified minimum sample size. | Below the minimum, the metric is labeled "Not enough data yet"; at or above the minimum, the documented threshold is applied. |
@@ -366,6 +381,7 @@ The app will be tested by entering known golf data, comparing every displayed ca
 | Edit and delete a round | Changes are saved atomically and all calculated summaries recalculate from the updated records. | Reopening the app shows the edit or deletion once, and no stale or duplicate aggregates remain. |
 | Back up local data | Users can create a valid SQLite backup while preserving the original database. | The backup can be opened as a database and contains the rounds and club profile that existed at backup time. |
 | Verify navigation | Every menu item opens the screen defined in the specification and only those five primary screens are listed. | Each navigation test ends on the correct screen, and no out-of-scope feature is exposed. |
+| Scroll each screen | Trackpad and mouse-wheel input scrolls only the active page under nested widgets, after navigation, and after expanding content. | Manual tests confirm all five pages reach their bottoms without excessive scrolling or interference with dropdowns; scrollbar dragging still works. |
 
 ### Negative and Break Tests
 
