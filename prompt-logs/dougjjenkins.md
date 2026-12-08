@@ -554,3 +554,18 @@
 
 **Summary of response:** Pulled the latest branch and began a spec-driven validation, preserving the existing working-tree prompt-log changes. Will report executed automated checks separately from GUI and persistence checks that require manual verification.
 **Files changed:** prompt-logs/dougjjenkins.md
+
+## 2026-12-08 11:39 (local time)
+**Prompt:**
+> does the read me have all of these things?
+> [Attached image: README requirements checklist]
+
+**Summary of response:** Compared the current README with the checklist in the attached image. Reported which requirements are present and which need additions; made no README changes.
+**Files changed:** prompt-logs/dougjjenkins.md
+
+## 2026-12-08 11:41 (local time)
+**Prompt:**
+> add what is missing
+
+**Summary of response:** Updated README.md with the intended audience, step-by-step usage, team responsibilities, and external resource/data-source links. Confirmed that no real application screenshots exist in the repository and stated that genuine captures still need to be added; no mock images were presented as screenshots.
+**Files changed:** README.md; prompt-logs/dougjjenkins.md
