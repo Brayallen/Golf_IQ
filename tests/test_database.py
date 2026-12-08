@@ -139,6 +139,197 @@ class DatabaseTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.db.backup_to(Path(self.temp.name) / "golf.db")
 
+    def test_directional_counts_and_handedness_preference_persist(self):
+        record_id = self.db.save_round(
+            valid_round(
+                fairway_opportunities=10,
+                fairways_hit=6,
+                fairways_missed_left=2,
+                fairways_missed_right=1,
+                fairways_missed_other=1,
+                greens_in_regulation=15,
+                greens_missed_left=1,
+                greens_missed_right=1,
+                greens_missed_short=1,
+                greens_missed_long=0,
+                greens_missed_other=0,
+                ball_flight="slice",
+            )
+        )
+        self.db.save_user_preferences("left")
+        saved = self.db.get_round(record_id)
+        self.assertEqual(saved["fairways_missed_right"], 1)
+        self.assertEqual(saved["greens_missed_short"], 1)
+        self.assertEqual(saved["ball_flight"], "slice")
+        self.assertEqual(self.db.get_user_preferences()["golfer_handedness"], "left")
+        self.db.save_user_preferences("right")
+        self.assertEqual(self.db.get_user_preferences()["golfer_handedness"], "right")
+        self.db.save_user_preferences(None)
+        self.assertIsNone(self.db.get_user_preferences()["golfer_handedness"])
+        with self.assertRaises(ValidationError):
+            self.db.save_user_preferences("ambidextrous")
+
+        path = Path(self.temp.name) / "reopened.db"
+        self.db.save_user_preferences("left")
+        self.db.backup_to(path)
+        reopened = Database(path)
+        try:
+            reopened_record = reopened.get_round(record_id)
+            self.assertEqual(reopened_record["fairways_missed_left"], 2)
+            self.assertEqual(reopened_record["fairways_missed_right"], 1)
+            self.assertEqual(reopened_record["ball_flight"], "slice")
+            self.assertEqual(reopened.get_user_preferences()["golfer_handedness"], "left")
+        finally:
+            reopened.close()
+
+    def test_directional_miss_bounds_and_complete_breakdowns_are_enforced(self):
+        invalid_rounds = (
+            valid_round(
+                fairway_opportunities=10,
+                fairways_hit=6,
+                fairways_missed_left=5,
+            ),
+            valid_round(
+                fairway_opportunities=10,
+                fairways_hit=6,
+                fairways_missed_left=2,
+                fairways_missed_right=1,
+                fairways_missed_other=0,
+            ),
+            valid_round(
+                greens_in_regulation=15,
+                greens_missed_left=1,
+                greens_missed_right=1,
+                greens_missed_short=1,
+                greens_missed_long=1,
+                greens_missed_other=0,
+            ),
+            valid_round(
+                fairway_opportunities=10,
+                fairways_hit=6,
+                fairways_missed_left=1.5,
+            ),
+            valid_round(ball_flight="banana"),
+        )
+        for invalid in invalid_rounds:
+            with self.subTest(invalid=invalid), self.assertRaises(ValidationError):
+                self.db.save_round(invalid)
+        self.assertEqual(self.db.list_rounds(), [])
+
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.connection.execute(
+                """INSERT INTO rounds(
+                    id, round_date, holes_played, gross_score,
+                    fairways_hit, fairway_opportunities, fairways_missed_left
+                ) VALUES ('raw-invalid', '2026-06-01', 18, 90, 6, 10, 5)"""
+            )
+
+    def test_legacy_database_migration_preserves_existing_rounds(self):
+        path = Path(self.temp.name) / "legacy.db"
+        connection = sqlite3.connect(path)
+        connection.execute("""
+            CREATE TABLE rounds (
+                id TEXT PRIMARY KEY, round_date TEXT NOT NULL, course_name TEXT,
+                holes_played INTEGER NOT NULL, gross_score INTEGER NOT NULL,
+                total_putts INTEGER, zero_putt_holes INTEGER, one_putt_holes INTEGER,
+                two_putt_holes INTEGER, three_plus_putt_holes INTEGER,
+                average_first_putt_distance_ft REAL, average_driving_distance_yd REAL,
+                measured_drives INTEGER, longest_drive_yd REAL, fairways_hit INTEGER,
+                fairway_opportunities INTEGER, driving_miss TEXT,
+                greens_in_regulation INTEGER, approach_miss TEXT, chip_shots INTEGER,
+                up_and_down_attempts INTEGER, up_and_down_successes INTEGER,
+                bunker_visits INTEGER, sand_saves INTEGER
+            )
+        """)
+        connection.execute("""
+            CREATE TABLE round_penalties (
+                round_id TEXT NOT NULL REFERENCES rounds(id) ON DELETE CASCADE,
+                category TEXT NOT NULL,
+                strokes INTEGER NOT NULL,
+                PRIMARY KEY (round_id, category)
+            )
+        """)
+        connection.execute("""
+            CREATE TABLE club_distances (
+                club_name TEXT PRIMARY KEY,
+                average_distance_yd REAL,
+                longest_distance_yd REAL
+            )
+        """)
+        connection.execute(
+            """INSERT INTO rounds(
+                id, round_date, holes_played, gross_score, total_putts
+            ) VALUES ('legacy-id', '2025-01-03', 18, 91, 0)"""
+        )
+        connection.execute(
+            "INSERT INTO round_penalties VALUES ('legacy-id', 'water', 1)"
+        )
+        connection.execute(
+            "INSERT INTO club_distances VALUES ('Driver', 222.5, 255.0)"
+        )
+        connection.commit()
+        connection.close()
+
+        migrated = Database(path)
+        try:
+            record = migrated.get_round("legacy-id")
+            self.assertEqual(record["gross_score"], 91)
+            self.assertEqual(record["total_putts"], 0)
+            self.assertEqual(record["penalties"], {"water": 1})
+            self.assertIsNone(record["fairways_missed_left"])
+            self.assertIsNone(record["greens_missed_short"])
+            self.assertIsNone(record["ball_flight"])
+            driver = next(
+                club for club in migrated.get_club_distances()
+                if club["club_name"] == "Driver"
+            )
+            self.assertEqual(driver["average_distance_yd"], 222.5)
+            self.assertEqual(driver["longest_distance_yd"], 255.0)
+            self.assertEqual(
+                migrated.connection.execute("PRAGMA user_version").fetchone()[0],
+                2,
+            )
+            updated = dict(record)
+            updated.pop("id")
+            updated.pop("penalties")
+            updated["fairway_opportunities"] = 10
+            updated["fairways_hit"] = 6
+            updated["fairways_missed_left"] = 2
+            updated["fairways_missed_right"] = 1
+            updated["fairways_missed_other"] = 1
+            migrated.update_round("legacy-id", updated)
+            updated_record = migrated.get_round("legacy-id")
+            self.assertEqual(updated_record["id"], "legacy-id")
+            self.assertEqual(updated_record["penalties"], {"water": 1})
+            self.assertEqual(updated_record["fairways_missed_right"], 1)
+            self.assertEqual(len(migrated.list_rounds()), 1)
+        finally:
+            migrated.close()
+
+    def test_newer_schema_version_is_rejected_without_initializing_tables(self):
+        path = Path(self.temp.name) / "future.db"
+        connection = sqlite3.connect(path)
+        connection.execute("PRAGMA user_version = 3")
+        connection.commit()
+        connection.close()
+
+        with self.assertRaisesRegex(DatabaseError, "newer than supported"):
+            Database(path)
+        check = sqlite3.connect(path)
+        try:
+            self.assertEqual(
+                check.execute("PRAGMA user_version").fetchone()[0],
+                3,
+            )
+            self.assertEqual(
+                check.execute(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type='table'"
+                ).fetchone()[0],
+                0,
+            )
+        finally:
+            check.close()
+
 
 if __name__ == "__main__":
     unittest.main()

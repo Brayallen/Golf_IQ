@@ -23,14 +23,19 @@ ROUND_FIELDS = (
     "zero_putt_holes", "one_putt_holes", "two_putt_holes", "three_plus_putt_holes",
     "average_first_putt_distance_ft", "average_driving_distance_yd", "measured_drives",
     "longest_drive_yd", "fairways_hit", "fairway_opportunities", "driving_miss",
-    "greens_in_regulation", "approach_miss", "chip_shots", "up_and_down_attempts",
+    "fairways_missed_left", "fairways_missed_right", "fairways_missed_other",
+    "greens_in_regulation", "approach_miss", "greens_missed_left",
+    "greens_missed_right", "greens_missed_short", "greens_missed_long",
+    "greens_missed_other", "ball_flight", "chip_shots", "up_and_down_attempts",
     "up_and_down_successes", "bunker_visits", "sand_saves",
 )
 COUNT_FIELDS = {
     "total_putts", "zero_putt_holes", "one_putt_holes", "two_putt_holes",
     "three_plus_putt_holes", "measured_drives", "fairways_hit", "fairway_opportunities",
     "greens_in_regulation", "chip_shots", "up_and_down_attempts", "up_and_down_successes",
-    "bunker_visits", "sand_saves",
+    "bunker_visits", "sand_saves", "fairways_missed_left", "fairways_missed_right",
+    "fairways_missed_other", "greens_missed_left", "greens_missed_right",
+    "greens_missed_short", "greens_missed_long", "greens_missed_other",
 }
 DISTANCE_FIELDS = {
     "average_first_putt_distance_ft", "average_driving_distance_yd", "longest_drive_yd",
@@ -39,7 +44,21 @@ NONNEGATIVE_FIELDS = COUNT_FIELDS | DISTANCE_FIELDS
 ENUMS = {
     "driving_miss": {"left", "right", "short"},
     "approach_miss": {"left", "right", "short", "long"},
+    "ball_flight": {"straight", "push", "pull", "slice", "hook", "fade", "draw"},
 }
+HANDEDNESS_OPTIONS = {"right", "left"}
+FAIRWAY_MISS_FIELDS = (
+    "fairways_missed_left",
+    "fairways_missed_right",
+    "fairways_missed_other",
+)
+GREEN_MISS_FIELDS = (
+    "greens_missed_left",
+    "greens_missed_right",
+    "greens_missed_short",
+    "greens_missed_long",
+    "greens_missed_other",
+)
 
 
 class DatabaseError(Exception):
@@ -99,6 +118,30 @@ def _validate_round(data: Mapping[str, Any]) -> dict[str, Any]:
             raise ValidationError(f"{count} cannot exceed {limit}")
     if clean["fairway_opportunities"] is not None and clean["fairway_opportunities"] > holes:
         raise ValidationError("fairway_opportunities cannot exceed holes_played")
+    fairway_miss_counts = [clean[field] for field in FAIRWAY_MISS_FIELDS]
+    if any(value is not None for value in fairway_miss_counts):
+        if clean["fairway_opportunities"] is None or clean["fairways_hit"] is None:
+            raise ValidationError(
+                "Record fairway opportunities and fairways hit before entering directional misses"
+            )
+        fairways_missed = clean["fairway_opportunities"] - clean["fairways_hit"]
+        recorded_fairway_misses = sum(value or 0 for value in fairway_miss_counts)
+        if recorded_fairway_misses > fairways_missed:
+            raise ValidationError("Directional fairway misses cannot exceed missed fairways")
+        if all(value is not None for value in fairway_miss_counts) and recorded_fairway_misses != fairways_missed:
+            raise ValidationError("A complete fairway miss breakdown must equal missed fairways")
+    green_miss_counts = [clean[field] for field in GREEN_MISS_FIELDS]
+    if any(value is not None for value in green_miss_counts):
+        if clean["greens_in_regulation"] is None:
+            raise ValidationError(
+                "Record greens in regulation before entering directional green misses"
+            )
+        greens_missed = holes - clean["greens_in_regulation"]
+        recorded_green_misses = sum(value or 0 for value in green_miss_counts)
+        if recorded_green_misses > greens_missed:
+            raise ValidationError("Directional green misses cannot exceed missed greens")
+        if all(value is not None for value in green_miss_counts) and recorded_green_misses != greens_missed:
+            raise ValidationError("A complete green miss breakdown must equal missed greens")
     for field, allowed in ENUMS.items():
         if clean[field] is not None and clean[field] not in allowed:
             raise ValidationError(f"{field} must be one of: {', '.join(sorted(allowed))}")
@@ -109,6 +152,8 @@ def _validate_round(data: Mapping[str, Any]) -> dict[str, Any]:
 
 class Database:
     """One connection manager. Create it with the SQLite file path to use."""
+
+    SCHEMA_VERSION = 2
 
     def __init__(self, path: str | Path = "golf_data.db") -> None:
         self.path = str(path)
@@ -156,6 +201,12 @@ class Database:
             self.connection.commit()
 
     def initialize(self) -> None:
+        schema_version = self.connection.execute("PRAGMA user_version").fetchone()[0]
+        if schema_version > self.SCHEMA_VERSION:
+            raise DatabaseError(
+                f"Database schema version {schema_version} is newer than supported "
+                f"version {self.SCHEMA_VERSION}; existing data was not modified."
+            )
         numeric_checks = ",\n".join(
             f"CHECK ({field} IS NULL OR ({field} >= 0 AND "
             f"typeof({field}) = '{'integer' if field in COUNT_FIELDS else 'real'}'))"
@@ -175,7 +226,13 @@ class Database:
                 average_driving_distance_yd REAL, measured_drives INTEGER,
                 longest_drive_yd REAL, fairways_hit INTEGER, fairway_opportunities INTEGER,
                 driving_miss TEXT CHECK (driving_miss IS NULL OR driving_miss IN ('left','right','short')),
+                fairways_missed_left INTEGER, fairways_missed_right INTEGER,
+                fairways_missed_other INTEGER,
                 greens_in_regulation INTEGER, approach_miss TEXT CHECK (approach_miss IS NULL OR approach_miss IN ('left','right','short','long')),
+                greens_missed_left INTEGER, greens_missed_right INTEGER,
+                greens_missed_short INTEGER, greens_missed_long INTEGER,
+                greens_missed_other INTEGER,
+                ball_flight TEXT CHECK (ball_flight IS NULL OR ball_flight IN ('straight','push','pull','slice','hook','fade','draw')),
                 chip_shots INTEGER, up_and_down_attempts INTEGER, up_and_down_successes INTEGER,
                 bunker_visits INTEGER, sand_saves INTEGER,
                 CHECK ((average_driving_distance_yd IS NULL) = (measured_drives IS NULL)),
@@ -210,10 +267,82 @@ class Database:
         """
         try:
             self.connection.executescript("BEGIN IMMEDIATE;\n" + schema_script + "\nCOMMIT;")
+            self._migrate_schema()
         except Exception:
             if self.connection.in_transaction:
                 self.connection.rollback()
             raise
+
+    def _migrate_schema(self) -> None:
+        added_columns = {
+            "fairways_missed_left": "INTEGER",
+            "fairways_missed_right": "INTEGER",
+            "fairways_missed_other": "INTEGER",
+            "greens_missed_left": "INTEGER",
+            "greens_missed_right": "INTEGER",
+            "greens_missed_short": "INTEGER",
+            "greens_missed_long": "INTEGER",
+            "greens_missed_other": "INTEGER",
+            "ball_flight": "TEXT CHECK (ball_flight IS NULL OR ball_flight IN ('straight','push','pull','slice','hook','fade','draw'))",
+        }
+        with self.transaction() as conn:
+            schema_version = conn.execute("PRAGMA user_version").fetchone()[0]
+            if schema_version > self.SCHEMA_VERSION:
+                raise DatabaseError(
+                    f"Database schema version {schema_version} is newer than supported "
+                    f"version {self.SCHEMA_VERSION}."
+                )
+            existing_columns = {
+                row["name"] for row in conn.execute("PRAGMA table_info(rounds)")
+            }
+            for field, column_type in added_columns.items():
+                if field in existing_columns:
+                    continue
+                if field in COUNT_FIELDS:
+                    column_type += (
+                        f" CHECK ({field} IS NULL OR "
+                        f"(typeof({field}) = 'integer' AND {field} >= 0))"
+                    )
+                conn.execute(f"ALTER TABLE rounds ADD COLUMN {field} {column_type}")
+
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS user_preferences (
+                    preference_id INTEGER PRIMARY KEY CHECK (preference_id = 1),
+                    golfer_handedness TEXT CHECK (
+                        golfer_handedness IS NULL OR golfer_handedness IN ('right', 'left')
+                    )
+                )
+            """)
+            fairway_any = " OR ".join(f"NEW.{field} IS NOT NULL" for field in FAIRWAY_MISS_FIELDS)
+            fairway_all = " AND ".join(f"NEW.{field} IS NOT NULL" for field in FAIRWAY_MISS_FIELDS)
+            fairway_sum = " + ".join(f"COALESCE(NEW.{field}, 0)" for field in FAIRWAY_MISS_FIELDS)
+            green_any = " OR ".join(f"NEW.{field} IS NOT NULL" for field in GREEN_MISS_FIELDS)
+            green_all = " AND ".join(f"NEW.{field} IS NOT NULL" for field in GREEN_MISS_FIELDS)
+            green_sum = " + ".join(f"COALESCE(NEW.{field}, 0)" for field in GREEN_MISS_FIELDS)
+            directional_invalid = f"""
+                (({fairway_any}) AND (
+                    NEW.fairway_opportunities IS NULL OR NEW.fairways_hit IS NULL OR
+                    ({fairway_sum}) > NEW.fairway_opportunities - NEW.fairways_hit OR
+                    (({fairway_all}) AND
+                     ({fairway_sum}) != NEW.fairway_opportunities - NEW.fairways_hit)
+                )) OR
+                (({green_any}) AND (
+                    NEW.greens_in_regulation IS NULL OR
+                    ({green_sum}) > NEW.holes_played - NEW.greens_in_regulation OR
+                    (({green_all}) AND
+                     ({green_sum}) != NEW.holes_played - NEW.greens_in_regulation)
+                ))
+            """
+            for event in ("INSERT", "UPDATE"):
+                conn.execute(f"""
+                    CREATE TRIGGER IF NOT EXISTS validate_directional_misses_{event.lower()}
+                    BEFORE {event} ON rounds
+                    WHEN {directional_invalid}
+                    BEGIN
+                        SELECT RAISE(ABORT, 'directional miss counts do not match missed opportunities');
+                    END
+                """)
+            conn.execute(f"PRAGMA user_version = {self.SCHEMA_VERSION}")
 
     @staticmethod
     def _round_record(row: sqlite3.Row, penalties: dict[str, int] | None = None) -> dict[str, Any]:
@@ -307,6 +436,23 @@ class Database:
     def get_club_distances(self) -> list[dict[str, Any]]:
         stored = {row["club_name"]: dict(row) for row in self.connection.execute("SELECT * FROM club_distances")}
         return [stored.get(name, {"club_name": name, "average_distance_yd": None, "longest_distance_yd": None}) for name in CLUB_NAMES]
+
+    def get_user_preferences(self) -> dict[str, str | None]:
+        row = self.connection.execute(
+            "SELECT golfer_handedness FROM user_preferences WHERE preference_id = 1"
+        ).fetchone()
+        return {"golfer_handedness": row["golfer_handedness"] if row else None}
+
+    def save_user_preferences(self, golfer_handedness: str | None) -> None:
+        if golfer_handedness not in HANDEDNESS_OPTIONS | {None}:
+            raise ValidationError("golfer_handedness must be 'right', 'left', or None")
+        self.connection.execute(
+            """INSERT INTO user_preferences(preference_id, golfer_handedness)
+               VALUES (1, ?)
+               ON CONFLICT(preference_id) DO UPDATE SET
+               golfer_handedness = excluded.golfer_handedness""",
+            (golfer_handedness,),
+        )
 
     def backup_to(self, destination: str | Path) -> None:
         destination_path = Path(destination).resolve()

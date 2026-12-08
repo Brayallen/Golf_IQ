@@ -18,13 +18,16 @@ COUNT_FIELDS = {
     "two_putt_holes", "three_plus_putt_holes", "measured_drives", "fairways_hit",
     "fairway_opportunities", "greens_in_regulation", "chip_shots",
     "up_and_down_attempts", "up_and_down_successes", "bunker_visits", "sand_saves",
+    "fairways_missed_left", "fairways_missed_right", "fairways_missed_other",
+    "greens_missed_left", "greens_missed_right", "greens_missed_short",
+    "greens_missed_long", "greens_missed_other",
     *(f"penalty_{category}" for category in PENALTY_CATEGORIES),
 }
 DISTANCE_FIELDS = {
     "average_first_putt_distance_ft", "average_driving_distance_yd", "longest_drive_yd",
 }
 TEXT_FIELDS = {"round_date", "course_name"}
-SELECT_FIELDS = {"driving_miss", "approach_miss"}
+SELECT_FIELDS = {"driving_miss", "approach_miss", "ball_flight"}
 
 
 def parse_round_form(values: Mapping[str, str]) -> tuple[dict[str, Any], dict[str, int] | None]:
@@ -99,6 +102,14 @@ def _field_label(field: str) -> str:
         "greens_in_regulation": "Greens in regulation", "chip_shots": "Chip shots",
         "up_and_down_attempts": "Up-and-down attempts", "up_and_down_successes": "Up-and-down successes",
         "bunker_visits": "Bunker visits", "sand_saves": "Sand saves",
+        "fairways_missed_left": "Fairways missed left",
+        "fairways_missed_right": "Fairways missed right",
+        "fairways_missed_other": "Fairways missed other",
+        "greens_missed_left": "Greens missed left",
+        "greens_missed_right": "Greens missed right",
+        "greens_missed_short": "Greens missed short",
+        "greens_missed_long": "Greens missed long",
+        "greens_missed_other": "Greens missed other",
     }
     if field.startswith("penalty_"):
         return f"Penalty strokes ({field.removeprefix('penalty_').replace('_', ' ')})"
@@ -150,10 +161,36 @@ class EnterRoundScreen(ctk.CTkFrame):
         self._entry(body, "Fairways hit", "fairways_hit")
         self._entry(body, "Fairway opportunities", "fairway_opportunities")
         self._option(body, "Most common driving miss", "driving_miss", ("", "left", "right", "short"))
+        ctk.CTkLabel(
+            body,
+            text="Optional fairway miss breakdown; a complete breakdown must total missed fairways.",
+            anchor="w",
+            wraplength=680,
+        ).pack(fill="x", padx=8, pady=(8, 2))
+        self._entry(body, "Fairways missed left", "fairways_missed_left")
+        self._entry(body, "Fairways missed right", "fairways_missed_right")
+        self._entry(body, "Fairways missed other", "fairways_missed_other")
 
         self._section(body, "Iron and Approach Statistics")
         self._entry(body, "Greens in regulation", "greens_in_regulation")
         self._option(body, "Common approach miss", "approach_miss", ("", "left", "right", "short", "long"))
+        ctk.CTkLabel(
+            body,
+            text="Optional green miss breakdown; a complete breakdown must total missed greens.",
+            anchor="w",
+            wraplength=680,
+        ).pack(fill="x", padx=8, pady=(8, 2))
+        self._entry(body, "Greens missed left", "greens_missed_left")
+        self._entry(body, "Greens missed right", "greens_missed_right")
+        self._entry(body, "Greens missed short", "greens_missed_short")
+        self._entry(body, "Greens missed long", "greens_missed_long")
+        self._entry(body, "Greens missed other", "greens_missed_other")
+        self._option(
+            body,
+            "Typical ball flight (optional)",
+            "ball_flight",
+            ("", "straight", "push", "pull", "slice", "hook", "fade", "draw"),
+        )
 
         self._section(body, "Short-Game Statistics")
         self._entry(body, "Chip shots", "chip_shots")

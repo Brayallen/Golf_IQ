@@ -5,16 +5,50 @@ Each aggregate uses the shape ``{"value": ..., "sample_size": ...,
 ``None`` while retaining the denominator sample size. Values are not rounded;
 formatting belongs to the UI. Trends use per-round observations, independently
 filtered for each metric, and compare the latest five with the preceding five.
+Directional patterns use only rounds with a complete, internally consistent
+miss breakdown; their evidence and dominance requirements are configurable.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from math import isfinite
 from typing import Any
 
 Round = Mapping[str, Any]
 Metric = dict[str, Any]
+
+
+@dataclass(frozen=True)
+class DirectionalTendencyRule:
+    """Configurable evidence needed to label a miss direction as dominant."""
+
+    minimum_complete_rounds: int = 3
+    minimum_classified_misses: int = 10
+    dominant_share_pct: float = 55.0
+    minimum_lead_pct: float = 15.0
+
+    def __post_init__(self) -> None:
+        for name, value in (
+            ("minimum_complete_rounds", self.minimum_complete_rounds),
+            ("minimum_classified_misses", self.minimum_classified_misses),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(f"{name} must be a nonnegative integer.")
+        for name, value in (
+            ("dominant_share_pct", self.dominant_share_pct),
+            ("minimum_lead_pct", self.minimum_lead_pct),
+        ):
+            if not isinstance(value, (int, float)) or not isfinite(value) or not 0 <= value <= 100:
+                raise ValueError(f"{name} must be a finite percentage from 0 to 100.")
+
+
+DIRECTIONAL_TENDENCY_RULES = {
+    "fairway_misses": DirectionalTendencyRule(),
+    "green_misses": DirectionalTendencyRule(),
+}
+BALL_FLIGHT_TYPES = ("straight", "push", "pull", "slice", "hook", "fade", "draw")
 
 
 def _metric(value: float | int | None, sample_size: int, sample_unit: str, unit: str) -> Metric:
@@ -50,13 +84,21 @@ def _mean_total(values: Sequence[float | int]) -> float | None:
     return sum(values) / len(values) if values else None
 
 
+def _is_count(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
 def _ratio(numerator: float, denominator: float) -> float | None:
     if denominator <= 0:
         return None
     return numerator / denominator * 100
 
 
-def calculate_statistics(rounds: Iterable[Round]) -> dict[str, Any]:
+def calculate_statistics(
+    rounds: Iterable[Round],
+    *,
+    directional_rules: Mapping[str, DirectionalTendencyRule] | None = None,
+) -> dict[str, Any]:
     """Calculate Section 4 aggregates from ``Database.list_rounds()`` records.
 
     Returns named metrics and trend summaries. Blank fields are excluded only
@@ -136,7 +178,179 @@ def calculate_statistics(rounds: Iterable[Round]) -> dict[str, Any]:
         "penalty_strokes": _metric(penalty_total, len(penalty_records), "rounds with recorded penalties", "strokes"),
         "three_plus_putt_holes": _metric(three_putts, distribution_holes, "holes with recorded putting distribution", "holes"),
     }
-    return {"metrics": metrics, "trends": calculate_trends(records)}
+    return {
+        "metrics": metrics,
+        "trends": calculate_trends(records),
+        "directional_patterns": calculate_directional_patterns(
+            records,
+            rules=directional_rules,
+        ),
+        "ball_flight": summarize_ball_flight(records),
+    }
+
+
+def _directional_summary(
+    records: Sequence[Round],
+    *,
+    name: str,
+    fields: Sequence[str],
+    directions: Sequence[str],
+    sample_unit: str,
+    rule: DirectionalTendencyRule,
+    total_misses_for_round: Callable[[Round], int | None],
+) -> dict[str, Any]:
+    counts = dict.fromkeys(directions, 0)
+    complete_rounds = 0
+    for record in records:
+        values = [record.get(field) for field in fields]
+        if not all(_is_count(value) for value in values):
+            continue
+        missed = total_misses_for_round(record)
+        if not _is_count(missed) or sum(values) != missed:
+            continue
+        complete_rounds += 1
+        for direction, value in zip(directions, values):
+            counts[direction] += value
+
+    sample_size = sum(counts.values())
+    percentages = {
+        direction: counts[direction] / sample_size * 100 if sample_size else None
+        for direction in directions
+    }
+    enough_data = (
+        complete_rounds >= rule.minimum_complete_rounds
+        and sample_size >= rule.minimum_classified_misses
+    )
+    dominant_direction = None
+    if enough_data:
+        ordered = sorted(directions, key=lambda direction: (-counts[direction], direction))
+        first_pct = percentages[ordered[0]]
+        second_pct = percentages[ordered[1]] if len(ordered) > 1 else 0.0
+        if (
+            first_pct is not None
+            and first_pct >= rule.dominant_share_pct
+            and first_pct - second_pct >= rule.minimum_lead_pct
+        ):
+            dominant_direction = ordered[0]
+
+    status = (
+        "insufficient_data"
+        if not enough_data
+        else "direction_identified"
+        if dominant_direction is not None
+        else "balanced"
+    )
+    return {
+        "name": name,
+        "status": status,
+        "message": (
+            "Not enough data yet"
+            if status == "insufficient_data"
+            else f"Dominant {dominant_direction} miss pattern"
+            if dominant_direction is not None
+            else "No dominant miss direction identified"
+        ),
+        "counts": counts,
+        "percentages": percentages,
+        "dominant_direction": dominant_direction,
+        "sample_size": sample_size,
+        "sample_unit": sample_unit,
+        "complete_rounds": complete_rounds,
+        "minimum_complete_rounds": rule.minimum_complete_rounds,
+        "minimum_sample_size": rule.minimum_classified_misses,
+        "dominant_share_threshold_pct": rule.dominant_share_pct,
+        "minimum_lead_pct": rule.minimum_lead_pct,
+    }
+
+
+def calculate_directional_patterns(
+    rounds: Iterable[Round],
+    *,
+    rules: Mapping[str, DirectionalTendencyRule] | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Summarize complete directional breakdowns without imputing missing data.
+
+    A round contributes only when every direction count is present and the
+    breakdown exactly matches the number of missed opportunities. Defaults
+    identify a dominant direction after at least 3 complete rounds and 10
+    classified misses, with a 55% share and a 15 percentage-point lead.
+    """
+    records = list(rounds)
+    active_rules = dict(DIRECTIONAL_TENDENCY_RULES)
+    if rules is not None:
+        active_rules.update(rules)
+    if not all(
+        isinstance(active_rules[name], DirectionalTendencyRule)
+        for name in ("fairway_misses", "green_misses")
+    ):
+        raise ValueError("Directional rules must use DirectionalTendencyRule values.")
+    fairway_rule = active_rules["fairway_misses"]
+    green_rule = active_rules["green_misses"]
+    return {
+        "fairway_misses": _directional_summary(
+            records,
+            name="Fairway misses",
+            fields=("fairways_missed_left", "fairways_missed_right", "fairways_missed_other"),
+            directions=("left", "right", "other"),
+            sample_unit="classified missed fairways",
+            rule=fairway_rule,
+            total_misses_for_round=lambda record: (
+                record.get("fairway_opportunities") - record.get("fairways_hit")
+                if _is_count(record.get("fairway_opportunities"))
+                and _is_count(record.get("fairways_hit"))
+                and record.get("fairways_hit") <= record.get("fairway_opportunities")
+                else None
+            ),
+        ),
+        "green_misses": _directional_summary(
+            records,
+            name="Green misses",
+            fields=(
+                "greens_missed_left",
+                "greens_missed_right",
+                "greens_missed_short",
+                "greens_missed_long",
+                "greens_missed_other",
+            ),
+            directions=("left", "right", "short", "long", "other"),
+            sample_unit="classified missed greens",
+            rule=green_rule,
+            total_misses_for_round=lambda record: (
+                record.get("holes_played") - record.get("greens_in_regulation")
+                if _is_count(record.get("holes_played"))
+                and _is_count(record.get("greens_in_regulation"))
+                and record.get("greens_in_regulation") <= record.get("holes_played")
+                else None
+            ),
+        ),
+    }
+
+
+def summarize_ball_flight(rounds: Iterable[Round]) -> dict[str, Any]:
+    """Summarize explicitly recorded typical ball flights; blanks are excluded."""
+    counts = {flight: 0 for flight in BALL_FLIGHT_TYPES}
+    for record in rounds:
+        flight = record.get("ball_flight")
+        if isinstance(flight, str) and flight in counts:
+            counts[flight] += 1
+    sample_size = sum(counts.values())
+    percentages = {
+        flight: count / sample_size * 100 if sample_size else None
+        for flight, count in counts.items()
+    }
+    common_flight = None
+    if sample_size:
+        common_flight = min(
+            (flight for flight, count in counts.items() if count == max(counts.values())),
+            key=BALL_FLIGHT_TYPES.index,
+        )
+    return {
+        "counts": counts,
+        "percentages": percentages,
+        "common_flight": common_flight,
+        "sample_size": sample_size,
+        "sample_unit": "rounds with recorded typical ball flight",
+    }
 
 
 def _round_observation(round_record: Round, metric_name: str) -> float | None:

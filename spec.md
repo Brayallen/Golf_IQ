@@ -31,6 +31,9 @@ The app should be easy to use for someone who has never tracked detailed golf st
 
 Users will manually enter their golf statistics after completing a round. A round can be saved with only its date, hole count, and total score; all detailed statistics are optional. A blank value means "not recorded" and must not be treated as zero.
 
+**Golfer preference**
+- Optional handedness preference: right-handed or left-handed. It is stored separately from round history and may be left unset.
+
 **A. Round Information**
 - Date of round (required).
 - Golf course name (optional).
@@ -46,10 +49,13 @@ Users will manually enter their golf statistics after completing a round. A roun
 - Optional average driving distance for the round (yards, yd), number of measured drives, and longest drive (yd). The drive count is required when the average is entered; the longest drive cannot be shorter than the average.
 - Optional fairways hit and eligible fairway opportunities. An eligible opportunity is a tee shot on a par-4 or par-5 hole; par-3 tee shots are excluded. Fairways hit cannot exceed opportunities, and opportunities cannot exceed holes played.
 - Optional most common driving miss direction (left, right, or short).
+- Optional fairways missed left, right, and other. Entered counts are nonnegative whole numbers and cannot exceed fairways missed (eligible opportunities minus fairways hit). A complete three-direction breakdown must equal the number of missed fairways. Partial entries remain partial; blank directions are not treated as zero.
 
 **D. Iron and Approach Statistics**
 - Greens hit in regulation (GIR; optional count). Every completed hole is one GIR opportunity, so the count cannot exceed holes played. A separate opportunity count is not entered.
 - Optional common approach miss direction (left, right, short, or long). Approach shot accuracy is excluded from the initial release because approach attempts and outcomes are not collected.
+- Optional greens missed left, right, short, long, and other. Entered counts are nonnegative whole numbers and cannot exceed missed greens (holes played minus GIR). A complete five-direction breakdown must equal the number of missed greens. Directional counts require GIR to be recorded.
+- Optional typical ball-flight classification per round: straight, push, pull, slice, hook, fade, or draw.
 - Club distances are maintained separately on the Club Distances screen, not entered as round statistics.
 
 **E. Short-Game Statistics**
@@ -65,6 +71,7 @@ Users will manually enter their golf statistics after completing a round. A roun
 - Count fields accept nonnegative whole numbers. Distances accept nonnegative decimal values and are stored/displayed with their units (yd or ft).
 - Enforce logical bounds: successes cannot exceed attempts; fairways hit cannot exceed fairway opportunities; GIR cannot exceed holes played; and recorded putting-distribution counts must sum to holes played.
 - Paired values are entered together or left blank together: fairways hit/opportunities, up-and-down successes/attempts, bunker visits/sand saves, and average driving distance/measured-drive count. If any penalty category is entered, all categories must be entered; use zero for a confirmed none.
+- Directional miss counts are optional, nonnegative whole numbers. If any fairway miss count is entered, fairways hit and fairway opportunities are required; if any green miss count is entered, GIR is required. Partial directional breakdowns may be saved only when their entered total does not exceed the known misses. Complete breakdowns must match the applicable missed-fairway or missed-green count.
 - Zero is a recorded value; blank is unavailable. Do not substitute zero for missing data.
 - The form should let users enter the required round details first and add optional statistics progressively.
 - Scores are whole-number stroke counts no lower than the number of holes played. Total putts cannot exceed gross score. If a putting distribution is entered, total putts cannot be less than the minimum implied by that distribution. Reject non-finite numeric values; do not impose arbitrary physical-distance caps.
@@ -93,6 +100,15 @@ The application will automatically calculate the following statistics using the 
 | 18-hole-equivalent penalties | Penalties per hole x 18; used when comparing rounds of different lengths |
 
 Only rounds with a recorded value for a metric contribute to that metric's calculation. Show the number of contributing rounds or opportunities with each aggregate. If a percentage denominator is zero or unavailable, display "N/A" rather than 0%, Infinity, or NaN.
+
+**Directional miss analysis and configuration**
+- Calculate fairway miss percentages from complete per-round breakdowns of left, right, and other. Calculate green miss percentages from complete per-round breakdowns of left, right, short, long, and other.
+- A round contributes only when every count for that breakdown is recorded and the counts equal that round's applicable missed opportunities. Missing directional values are never imputed as zero; partial breakdowns are validated and persisted but excluded from percentage/tendency aggregates.
+- Return counts, percentages, number of complete contributing rounds, number of classified misses, and an explicit insufficient-data or balanced status.
+- Default tendency requirements are configurable in `calculations/statistics.py`: at least 3 complete rounds and 10 classified misses, with a leading direction accounting for at least 55.0% and leading the next direction by at least 15.0 percentage points. If those evidence requirements are met but the dominance rule is not, report no dominant direction rather than a tendency.
+- Summarize explicitly recorded typical ball flight by counts and percentages; do not impute blank ball flights.
+- For drill selection only, the putting category identifies a frequent-three-putt pattern at 10.0% or higher after at least 18 holes with a recorded putting distribution. These configurable drill-selection values do not create a new recommendation category or change the putting recommendation threshold/sample requirement.
+- These directional-pattern rules do not change the six initial recommendation thresholds or sample requirements listed below.
 
 The app will also analyze performance over multiple rounds to identify trends. Compare up to the latest five valid observations with up to the five valid observations immediately before them, using non-overlapping windows; show a trend only when each period contains at least three observations. Do not compare raw values with different units or rank unlike metrics on one scale.
 
@@ -138,6 +154,10 @@ The application will provide users with a personalized golf performance report.
 **C. Improvement Recommendations**
 
 The application will automatically generate recommendations based on the user's statistics and the initial rules in Section 4. It will show the applicable metric, threshold, and sample size; it will not characterize insufficient data as good or bad.
+
+Triggered recommendation cards also show any sufficiently supported directional pattern, an explanation of the threshold decision, possible practice factors clearly labeled as hypotheses rather than diagnoses, and 2 or 3 relevant drills. Each drill includes its purpose, required equipment, ordered instructions, suggested repetitions or duration, and a measurable practice objective. Drill selection is deterministic and uses the existing six categories; it does not rank unrelated metrics.
+
+The reusable offline drill library in `calculations/drills.py` covers driving accuracy, clubface control, swing path, alignment, approach accuracy, iron contact, distance control, lag putting, short putting, chipping, pitching, bunker play, penalty reduction, and course management. Its named drills include Three-Lane Tee Gate, Alignment Stick Start Line, Clubface Start-Line Gate, Swing-Path Window, Nine-Target Approach Practice, Iron Contact Line, Carry-Distance Ladder, Club Selection and Carry Check, Lag-Putt Distance Ladder, Short-Putt Gate, Chip Landing Circle, Pitching Distance Ladder, Up-and-Down Challenge, Bunker Entry-Line Drill, Bunker Landing-Zone Ladder, Safe-Target Dispersion Corridor, and Two-Target Decision Routine. Directional driving suggestions use handedness and recorded ball flight only to offer possible factors to check; miss direction alone is not a confirmed swing diagnosis. When directional evidence is missing or insufficient, recommendations use general drills based on the existing performance statistics.
 
 Examples:
 - More than 2.0 putts per hole: Recommend practicing lag putting and distance control.
@@ -237,7 +257,8 @@ The user selects "Improvement Coach."
 
 The application analyzes all recorded statistics and generates:
 - Metrics that meet a recommendation threshold, with sample sizes and thresholds shown.
-- Personalized practice recommendations.
+- Personalized practice recommendations and non-ranked cards containing the current metric, threshold, contributing sample, performance pattern, explanation, possible contributing factors, and 2 or 3 actionable drills with instructions and measurable goals.
+- A right-/left-handed golfer preference stored separately from rounds and used only when tailoring possible driving factors; it can remain unset.
 - A non-ranked list of practice areas; the golfer chooses what to prioritize.
 
 ## 8. Platform and Structure
@@ -259,6 +280,8 @@ The initial release is a single-user, local application. It does not require an 
 - Use a stable round ID and enforce valid hole counts and nonnegative values at the storage boundary as well as in the form. Penalty rows reference their round through a foreign key; nullable columns distinguish missing statistics from recorded zeros.
 
 Store entered values, including unknown values as null; calculate aggregates from saved records rather than persisting stale summaries. Saving or editing a round must be atomic. Users must be able to back up their data using SQLite's backup API or by copying the database while the app is closed.
+
+Use backward-compatible SQLite migrations for directional miss counts, round-level ball flight, and the optional golfer-handedness preference. Migrations must add fields/tables without deleting, recreating, or overwriting saved rounds, penalties, club distances, or preferences. Existing rounds receive null values for newly introduced optional round fields.
 
 **Project file structure:**
 
@@ -324,6 +347,12 @@ The app will be tested by entering known golf data, comparing every displayed ca
 | Calculate up-and-down percentage | The app divides successful up-and-downs by up-and-down attempts and multiplies by 100. | If 4 of 10 attempts succeed, the app reports 40.0%. |
 | Calculate sand save percentage | The app divides successful sand saves by recorded bunker visits and multiplies by 100. | If 3 of 5 visits result in a sand save, the app reports 60.0%. |
 | Calculate average penalties | The app reports per-round averages by round length and a per-hole / 18-hole-equivalent average for mixed lengths. | For 6 penalty strokes across 3 recorded 18-hole rounds, the dashboard reports 2.0 strokes per round and per 18-hole equivalent. |
+| Migrate directional statistics | Existing databases are upgraded without losing rounds, penalties, club profiles, or null-versus-zero distinctions. | Open a copy of a legacy database, verify its old records are unchanged, verify new optional fields are null, and successfully save/reopen new directional values. |
+| Validate directional miss counts | Entered counts are nonnegative whole numbers, cannot exceed missed opportunities, and complete breakdowns equal the round's miss count. | Invalid partial/complete breakdowns are rejected before saving; valid complete and partial counts persist unchanged. |
+| Calculate directional miss tendencies | Only complete breakdowns contribute, with configurable minimum rounds/misses and dominance thresholds. | Missing and partial records do not become zero; percentages and samples match independent counts; tests cover insufficient, balanced, and dominant left/right/short/long patterns. |
+| Save golfer preference and ball flight | Handedness is an optional profile preference; ball flight is an optional round field. | Right/left/unset preference and each supported ball flight persist across reopen; invalid classifications are rejected. |
+| Select actionable practice drills | Triggered categories receive relevant structured drills without changing the existing six thresholds. | Tests verify putting, driving (left/right and handedness), approach (short/long), short-game, bunker, and penalty drill selection; missing direction data falls back to general drills. |
+| Refresh personalized practice plans | Drill cards use current round data and handedness after save, edit, or deletion. | Isolated-database lifecycle tests verify directional patterns, recommendation state, and selected drills change after edits and return to insufficient data after deletion. |
 | View the performance dashboard | The dashboard shows score, putts, driving, accuracy, GIR, penalties, and short-game summaries. | Required metrics match known data or are explicitly shown as N/A or "Not enough data yet." |
 | View performance charts and historical trends | The app plots score, putting, driving, iron, and category data with units and appropriate scales. | Charts contain the correct observations and values, and increasing/decreasing trend tests change the trend indication in the correct direction. |
 | Compare recent rounds | The app compares each metric's latest five valid observations with up to five immediately preceding, non-overlapping observations and labels direction only when both periods have at least three observations. | Known increasing and decreasing data produces the correct direction; insufficient data is labeled and no unlike-unit metrics are ranked against each other. |

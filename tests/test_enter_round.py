@@ -34,6 +34,82 @@ class EnterRoundValidationTests(unittest.TestCase):
         self.assertEqual(data["average_driving_distance_yd"], 200.25)
         self.assertEqual(penalties, {"water": 0, "out_of_bounds": 0, "lost_ball": 0, "other": 0})
 
+    def test_directional_miss_breakdowns_and_ball_flight_parse(self):
+        complete = base_form(
+            fairway_opportunities="10",
+            fairways_hit="6",
+            fairways_missed_left="2",
+            fairways_missed_right="1",
+            fairways_missed_other="1",
+            greens_in_regulation="15",
+            greens_missed_left="1",
+            greens_missed_right="0",
+            greens_missed_short="1",
+            greens_missed_long="1",
+            greens_missed_other="0",
+            ball_flight="draw",
+        )
+        data, _ = parse_round_form(complete)
+        self.assertEqual(data["fairways_missed_left"], 2)
+        self.assertEqual(data["greens_missed_long"], 1)
+        self.assertEqual(data["ball_flight"], "draw")
+
+        partial = base_form(
+            fairway_opportunities="10",
+            fairways_hit="6",
+            fairways_missed_left="2",
+        )
+        partial_data, _ = parse_round_form(partial)
+        self.assertEqual(partial_data["fairways_missed_right"], None)
+
+    def test_directional_miss_validation_rejects_bad_counts_and_flight(self):
+        invalid_forms = (
+            base_form(fairways_missed_left="1"),
+            base_form(
+                fairway_opportunities="10",
+                fairways_hit="6",
+                fairways_missed_left="5",
+            ),
+            base_form(
+                fairway_opportunities="10",
+                fairways_hit="6",
+                fairways_missed_left="2",
+                fairways_missed_right="1",
+                fairways_missed_other="0",
+            ),
+            base_form(
+                greens_in_regulation="15",
+                greens_missed_left="1",
+                greens_missed_right="1",
+                greens_missed_short="1",
+                greens_missed_long="1",
+                greens_missed_other="0",
+            ),
+            base_form(
+                fairway_opportunities="10",
+                fairways_hit="6",
+                fairways_missed_right="1.5",
+            ),
+            base_form(ball_flight="banana"),
+        )
+        for form in invalid_forms:
+            with self.subTest(form=form), self.assertRaises(ValidationError):
+                parse_round_form(form)
+
+    def test_all_supported_ball_flight_values_parse(self):
+        for ball_flight in (
+            "straight",
+            "push",
+            "pull",
+            "slice",
+            "hook",
+            "fade",
+            "draw",
+        ):
+            with self.subTest(ball_flight=ball_flight):
+                data, _ = parse_round_form(base_form(ball_flight=ball_flight))
+                self.assertEqual(data["ball_flight"], ball_flight)
+
     def test_nine_hole_putting_distribution_and_optional_misses(self):
         form = base_form(holes_played="9", gross_score="45", zero_putt_holes="0", one_putt_holes="2", two_putt_holes="6", three_plus_putt_holes="1", total_putts="18", driving_miss="left", approach_miss="long")
         data, _ = parse_round_form(form)

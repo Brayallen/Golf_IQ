@@ -179,6 +179,187 @@ class RecommendationRuleTests(unittest.TestCase):
         self.assertEqual(evaluation["recommendation_status"], "recommendation")
         self.assertEqual(evaluation["threshold_display"], "> 1.5 putts/hole")
 
+    def test_every_triggered_category_returns_two_or_three_complete_drills(self):
+        expected_drills = {
+            "putting": ["short-putt-gate", "lag-putt-ladder"],
+            "driving": ["fairway-lane", "alignment-stick-routine"],
+            "approach": [
+                "approach-targets",
+                "iron-contact-line",
+                "carry-distance-ladder",
+            ],
+            "penalties": [
+                "dispersion-corridor",
+                "course-management-options",
+                "alignment-stick-routine",
+            ],
+            "short_game": [
+                "chip-landing-circle",
+                "pitch-distance-ladder",
+                "up-and-down-challenge",
+            ],
+            "bunker_play": ["bunker-entry-line", "bunker-distance-zones"],
+        }
+        for rule_id, rule in RECOMMENDATION_RULES.items():
+            failing_value = (
+                rule.threshold + 0.5
+                if rule.operator == ">"
+                else rule.threshold - 0.5
+            )
+            evaluation = generate_recommendations(
+                statistics_with(rule_id, failing_value, rule.minimum_sample_size)
+            )["evaluations"][rule_id]
+            self.assertIn(len(evaluation["practice_drills"]), (2, 3))
+            self.assertEqual(
+                [drill["drill_id"] for drill in evaluation["practice_drills"]],
+                expected_drills[rule_id],
+            )
+            for drill in evaluation["practice_drills"]:
+                self.assertTrue(drill["name"])
+                self.assertTrue(drill["performance_category"])
+                self.assertTrue(drill["purpose"])
+                self.assertTrue(drill["equipment_required"])
+                self.assertTrue(drill["instructions"])
+                self.assertTrue(drill["suggested_repetitions_or_duration"])
+                self.assertTrue(drill["measurable_objective"])
+                self.assertTrue(drill["applicable_performance_patterns"])
+            self.assertTrue(evaluation["why_recommended"])
+            self.assertTrue(evaluation["potential_factors"])
+
+    def test_driving_drills_and_possible_causes_account_for_handedness(self):
+        right_miss_rounds = [
+            valid_round(
+                index,
+                fairways_hit=2,
+                fairway_opportunities=10,
+                fairways_missed_left=1,
+                fairways_missed_right=6,
+                fairways_missed_other=1,
+                ball_flight="slice",
+            )
+            for index in range(1, 4)
+        ]
+        right_stats = calculate_statistics(right_miss_rounds)
+        right_evaluation = generate_recommendations(
+            right_stats,
+            golfer_handedness="right",
+        )["evaluations"]["driving"]
+        self.assertEqual(
+            right_stats["directional_patterns"]["fairway_misses"]["dominant_direction"],
+            "right",
+        )
+        self.assertEqual(
+            [drill["drill_id"] for drill in right_evaluation["practice_drills"]],
+            ["alignment-stick-routine", "clubface-start-line", "swing-path-window"],
+        )
+        self.assertTrue(any("right-handed" in factor and "slice" in factor for factor in right_evaluation["potential_factors"]))
+        self.assertTrue(any("not a diagnosis" in factor for factor in right_evaluation["potential_factors"]))
+
+        left_miss_rounds = [
+            valid_round(
+                index,
+                fairways_hit=2,
+                fairway_opportunities=10,
+                fairways_missed_left=6,
+                fairways_missed_right=1,
+                fairways_missed_other=1,
+                ball_flight="hook",
+            )
+            for index in range(1, 4)
+        ]
+        left_evaluation = generate_recommendations(
+            calculate_statistics(left_miss_rounds),
+            golfer_handedness="left",
+        )["evaluations"]["driving"]
+        self.assertEqual(
+            [drill["drill_id"] for drill in left_evaluation["practice_drills"]],
+            ["alignment-stick-routine", "clubface-start-line"],
+        )
+        self.assertTrue(any("left-handed" in factor and "hook" in factor for factor in left_evaluation["potential_factors"]))
+
+    def test_missing_and_balanced_direction_data_use_general_driving_drills(self):
+        missing_direction_rounds = [
+            valid_round(index, fairways_hit=2, fairway_opportunities=10)
+            for index in range(1, 4)
+        ]
+        missing = generate_recommendations(
+            calculate_statistics(missing_direction_rounds)
+        )["evaluations"]["driving"]
+        self.assertIn("insufficient", missing["performance_pattern"].lower())
+        self.assertEqual(
+            missing["practice_drills"][0]["drill_id"],
+            "fairway-lane",
+        )
+
+        balanced_rounds = [
+            valid_round(
+                index,
+                fairways_hit=2,
+                fairway_opportunities=10,
+                fairways_missed_left=2,
+                fairways_missed_right=2,
+                fairways_missed_other=4,
+            )
+            for index in range(1, 4)
+        ]
+        balanced = generate_recommendations(
+            calculate_statistics(balanced_rounds)
+        )["evaluations"]["driving"]
+        self.assertIn("no single direction", balanced["performance_pattern"])
+        self.assertEqual(
+            balanced["practice_drills"][0]["drill_id"],
+            "fairway-lane",
+        )
+
+    def test_short_and_long_approach_patterns_select_carry_drills(self):
+        short_miss_rounds = [
+            valid_round(
+                index,
+                greens_in_regulation=3,
+                greens_missed_left=0,
+                greens_missed_right=0,
+                greens_missed_short=9,
+                greens_missed_long=0,
+                greens_missed_other=6,
+            )
+            for index in range(1, 4)
+        ]
+        short = generate_recommendations(
+            calculate_statistics(short_miss_rounds)
+        )["evaluations"]["approach"]
+        self.assertIn("Dominant short", short["performance_pattern"])
+        self.assertIn("carry-distance", short["potential_factors"][0])
+        self.assertEqual(
+            [drill["drill_id"] for drill in short["practice_drills"]],
+            ["approach-targets", "carry-distance-ladder", "iron-contact-line"],
+        )
+
+        long_miss_rounds = [
+            valid_round(
+                index,
+                greens_in_regulation=3,
+                greens_missed_left=0,
+                greens_missed_right=0,
+                greens_missed_short=0,
+                greens_missed_long=9,
+                greens_missed_other=6,
+            )
+            for index in range(1, 4)
+        ]
+        long = generate_recommendations(
+            calculate_statistics(long_miss_rounds)
+        )["evaluations"]["approach"]
+        self.assertIn("Dominant long", long["performance_pattern"])
+        self.assertIn("club-selection", long["potential_factors"][0])
+        self.assertEqual(
+            [drill["drill_id"] for drill in long["practice_drills"]],
+            [
+                "club-selection-carry-check",
+                "carry-distance-ladder",
+                "course-management-options",
+            ],
+        )
+
     def test_rejects_malformed_calculation_values(self):
         with self.assertRaisesRegex(ValueError, "must be finite"):
             generate_recommendations(statistics_with("putting", float("nan"), 3))
@@ -231,6 +412,7 @@ class RecommendationCalculationIntegrationTests(unittest.TestCase):
                 coach = SimpleNamespace(
                     content=SimpleNamespace(winfo_children=lambda: []),
                     database=database,
+                    handedness_var=SimpleNamespace(set=lambda _: None),
                     evaluations=[],
                 )
                 coach._evaluation_card = coach.evaluations.append
@@ -318,6 +500,77 @@ class RecommendationCalculationIntegrationTests(unittest.TestCase):
                     self.assertEqual(evaluation["sample_unit"], sample_unit)
                     self.assertTrue(evaluation["threshold_display"])
                     self.assertTrue(evaluation["practice_recommendation"])
+
+    def test_directional_drills_update_after_round_edits_and_deletions(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with Database(Path(temp_dir) / "direction-refresh.db") as database:
+                database.save_user_preferences("right")
+                round_ids = [
+                    database.save_round(
+                        valid_round(
+                            index,
+                            fairways_hit=2,
+                            fairway_opportunities=10,
+                            fairways_missed_left=1,
+                            fairways_missed_right=6,
+                            fairways_missed_other=1,
+                            ball_flight="slice",
+                        )
+                    )
+                    for index in range(1, 4)
+                ]
+                coach = SimpleNamespace(
+                    content=SimpleNamespace(winfo_children=lambda: []),
+                    database=database,
+                    handedness_var=SimpleNamespace(set=lambda _: None),
+                    evaluations=[],
+                )
+                coach._evaluation_card = coach.evaluations.append
+
+                def driving_evaluation():
+                    coach.evaluations.clear()
+                    ImprovementCoachScreen.refresh(coach)
+                    return next(
+                        item for item in coach.evaluations
+                        if item["metric_key"] == "fairway_accuracy_pct"
+                    )
+
+                right = driving_evaluation()
+                self.assertIn("Dominant right-side", right["performance_pattern"])
+                self.assertEqual(
+                    right["practice_drills"][0]["drill_id"],
+                    "alignment-stick-routine",
+                )
+                self.assertTrue(any("right-handed" in factor for factor in right["potential_factors"]))
+
+                for index, round_id in enumerate(round_ids, start=1):
+                    database.update_round(
+                        round_id,
+                        valid_round(
+                            index,
+                            fairways_hit=2,
+                            fairway_opportunities=10,
+                            fairways_missed_left=6,
+                            fairways_missed_right=1,
+                            fairways_missed_other=1,
+                            ball_flight="hook",
+                        ),
+                    )
+                left = driving_evaluation()
+                self.assertIn("Dominant left-side", left["performance_pattern"])
+                self.assertTrue(any("hook" in factor for factor in left["potential_factors"]))
+                self.assertEqual(
+                    [drill["drill_id"] for drill in left["practice_drills"]],
+                    ["alignment-stick-routine", "clubface-start-line"],
+                )
+
+                database.delete_round(round_ids[0])
+                insufficient = driving_evaluation()
+                self.assertIn("insufficient", insufficient["performance_pattern"].lower())
+                self.assertEqual(
+                    insufficient["practice_drills"][0]["drill_id"],
+                    "fairway-lane",
+                )
 
 
 if __name__ == "__main__":

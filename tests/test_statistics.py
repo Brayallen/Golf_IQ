@@ -4,7 +4,12 @@ import unittest
 from pathlib import Path
 import tempfile
 
-from calculations.statistics import calculate_statistics, calculate_trends, summarize_club_distances
+from calculations.statistics import (
+    DirectionalTendencyRule,
+    calculate_statistics,
+    calculate_trends,
+    summarize_club_distances,
+)
 from database import Database
 
 
@@ -150,6 +155,101 @@ class StatisticsTests(unittest.TestCase):
                 self.assertAlmostEqual(metrics["fairway_accuracy_pct"]["value"], 50)
                 self.assertAlmostEqual(metrics["gir_pct"]["value"], 100 * 12 / 18)
                 self.assertEqual(metrics["penalties_per_18_hole_round"]["value"], 2)
+
+    def test_directional_percentages_use_only_complete_breakdowns(self):
+        complete = [
+            make_round(
+                str(index),
+                date=f"2026-11-0{index}",
+                fairway_opportunities=10,
+                fairways_hit=6,
+                fairways_missed_left=1,
+                fairways_missed_right=3,
+                fairways_missed_other=0,
+            )
+            for index in range(1, 4)
+        ]
+        incomplete = make_round(
+            "partial",
+            date="2026-11-04",
+            fairway_opportunities=10,
+            fairways_hit=6,
+            fairways_missed_left=1,
+        )
+        summary = calculate_statistics([*complete, incomplete])["directional_patterns"]["fairway_misses"]
+        self.assertEqual(summary["complete_rounds"], 3)
+        self.assertEqual(summary["sample_size"], 12)
+        self.assertAlmostEqual(summary["percentages"]["right"], 75.0)
+        self.assertEqual(summary["dominant_direction"], "right")
+        self.assertEqual(summary["status"], "direction_identified")
+
+    def test_directional_tendencies_report_insufficient_and_balanced_samples(self):
+        two_rounds = [
+            make_round(
+                str(index),
+                date=f"2026-11-1{index}",
+                fairway_opportunities=10,
+                fairways_hit=6,
+                fairways_missed_left=1,
+                fairways_missed_right=2,
+                fairways_missed_other=1,
+            )
+            for index in range(1, 3)
+        ]
+        insufficient = calculate_statistics(two_rounds)["directional_patterns"]["fairway_misses"]
+        self.assertEqual(insufficient["complete_rounds"], 2)
+        self.assertEqual(insufficient["sample_size"], 8)
+        self.assertEqual(insufficient["status"], "insufficient_data")
+        self.assertEqual(insufficient["message"], "Not enough data yet")
+
+        balanced_rounds = [
+            make_round(
+                str(index),
+                date=f"2026-11-2{index}",
+                fairway_opportunities=10,
+                fairways_hit=6,
+                fairways_missed_left=1,
+                fairways_missed_right=1,
+                fairways_missed_other=2,
+            )
+            for index in range(1, 4)
+        ]
+        balanced = calculate_statistics(balanced_rounds)["directional_patterns"]["fairway_misses"]
+        self.assertEqual(balanced["status"], "balanced")
+        self.assertIsNone(balanced["dominant_direction"])
+
+    def test_directional_rules_are_configurable_and_missing_values_stay_missing(self):
+        records = [
+            make_round(
+                str(index),
+                date=f"2026-12-0{index}",
+                fairway_opportunities=10,
+                fairways_hit=7,
+                fairways_missed_left=1,
+                fairways_missed_right=2,
+                fairways_missed_other=0,
+                ball_flight="slice" if index == 1 else None,
+            )
+            for index in range(1, 3)
+        ]
+        custom_rule = DirectionalTendencyRule(
+            minimum_complete_rounds=2,
+            minimum_classified_misses=5,
+            dominant_share_pct=60.0,
+            minimum_lead_pct=20.0,
+        )
+        result = calculate_statistics(
+            records,
+            directional_rules={
+                "fairway_misses": custom_rule,
+            },
+        )
+        tendency = result["directional_patterns"]["fairway_misses"]
+        self.assertEqual(tendency["dominant_direction"], "right")
+        self.assertEqual(tendency["minimum_sample_size"], 5)
+        self.assertEqual(result["ball_flight"]["sample_size"], 1)
+        self.assertEqual(result["ball_flight"]["common_flight"], "slice")
+        self.assertIsNone(result["directional_patterns"]["green_misses"]["percentages"]["short"])
 
 
 if __name__ == "__main__":

@@ -442,9 +442,449 @@
 **Summary of response:** Confirmed the existing Coach already renders all six shared rule evaluations and reads fresh shared-database results when the app recreates the screen on navigation. Added regression coverage showing recommendation status and displayed values update after saving, editing, and deleting rounds; the full suite passed with 55 tests.
 **Files changed:** tests/test_recommendations.py, prompt-logs/Brayallen.md
 
+## 2026-12-07 18:39 (local time)
+**Prompt:**
+> I want to verify Robert Coffie's implementation before proceeding with final integration and visual improvements.
+>
+> Safely pull the latest changes from the shared GitHub repository. Read AGENTS.md, spec.md, Robert's individual prompt log, the existing application source code, and the Git commit history.
+>
+> Perform a comprehensive implementation audit of Robert's three original development prompts.
+>
+> Do not assume that a feature is complete simply because a prompt was submitted or recorded in a prompt log. Inspect the actual source code and perform applicable validation tests.
+>
+> ## Robert — Prompt 1: Application Foundation and Database
+> Verify:
+>
+> - Functional Python and CustomTkinter application.
+> - Successful application startup.
+> - Navigation between all five application screens.
+> - Functional SQLite database structure.
+> - Database tables for rounds, penalties, and club distances.
+> - Reusable database functions.
+> - Stable record IDs.
+> - Foreign keys and database constraints.
+> - Atomic database transactions.
+> - Proper distinction between missing values and recorded zeros.
+> - Documented database interfaces.
+> - Complete requirements.txt file.
+> - Compatibility with Doug's statistical calculations and Brayden's Club Distances and Improvement Coach implementations.
+>
+> ## Robert — Prompt 2: Round Entry
+> Verify:
+>
+> - Functional Enter New Round screen.
+> - Date, course name, holes played, and gross score inputs.
+> - All required and optional putting statistics.
+> - All required and optional driving statistics.
+> - Fairway opportunities and fairways hit.
+> - Greens in regulation.
+> - Up-and-down attempts and successes.
+> - Bunker visits and sand saves.
+> - All four penalty stroke categories.
+> - Required-field validation.
+> - Numeric and logical-bound validation.
+> - Paired-field validation.
+> - Putting distribution validation.
+> - Rejection of total putts below the minimum implied by the putting distribution.
+> - Rejection of longest driving distance below average driving distance.
+> - Rejection of successful attempts exceeding total opportunities.
+> - Proper handling of missing values and recorded zeros.
+> - Clear validation error messages.
+> - Successful saving of valid 9-hole and 18-hole rounds.
+> - Prevention of invalid or partially saved rounds.
+>
+> ## Robert — Prompt 3: Round Management and Persistence
+> Verify:
+>
+> - Functional Round History interface.
+> - Ability to view previously saved rounds.
+> - Ability to edit existing rounds.
+> - Ability to delete rounds with confirmation.
+> - Preservation of stable round IDs when editing.
+> - Prevention of accidental duplicate records.
+> - Successful database persistence after closing and reopening the application.
+> - Atomic updates and rollback behavior.
+> - Functional database backup.
+> - Graceful handling of missing or corrupted database files.
+> - Automatic refresh of Dashboard statistics after round changes.
+> - Automatic refresh of Performance Analysis after round changes.
+> - Automatic refresh of Improvement Coach recommendations after round changes.
+>
+> ## Integration Validation
+> Verify that Robert's implementation integrates correctly with Doug's and Brayden's completed features.
+>
+> Test the following workflows using an isolated test database:
+>
+> 1. Save a valid round and verify that the Dashboard updates.
+> 2. Verify that the round appears in Performance Analysis.
+> 3. Verify that the Improvement Coach uses the newly recorded statistics.
+> 4. Edit the round and confirm that affected statistics and recommendations update correctly.
+> 5. Delete the round and confirm that affected statistics and recommendations update correctly.
+> 6. Save club distances and verify that round-management operations do not alter the club distance profile.
+> 7. Close and reopen the database and verify that saved information persists.
+> 8. Attempt invalid round entries and confirm that invalid records are not saved.
+>
+> ## Automated Validation
+>
+> - Run the full existing automated test suite.
+> - Run applicable validation cases from spec.md.
+> - Check Python compilation.
+> - Run git diff --check.
+> - Identify any application errors, failed tests, or integration issues.
+> - Do not modify or delete existing user data.
+> - Do not claim manual GUI validation unless it was actually performed.
+> - Clearly distinguish automated tests from manual tests.
+>
+> ## GitHub Verification
+> Review Robert's Git commit history and individual prompt log.
+>
+> Verify that:
+>
+> - Robert has made individual implementation commits.
+> - His application source code is committed and pushed to the shared main branch.
+> - His prompt log documents his development process.
+> - All three assigned development prompts have corresponding functional implementations.
+> - His contributions are integrated with the current application.
+>
+> ## Required Audit Report
+> Provide:
+>
+> 1. A summary table showing the completion status of Robert's three prompts.
+> 2. A requirement-by-requirement implementation audit.
+> 3. Relevant source files and functions supporting each completion claim.
+> 4. Expected and actual validation results.
+> 5. Total automated tests passed and failed.
+> 6. Any unperformed manual validation tests.
+> 7. Missing or incomplete functionality.
+> 8. Integration issues affecting Doug's or Brayden's features.
+> 9. Relevant Git commits and authors.
+> 10. A prioritized list of any remaining tasks Robert must complete.
+> 11. A final determination of whether Robert's assigned implementation is complete.
+> 12. A final determination of whether the team is ready for visual redesign and final integration.
+> Use these statuses:
+>
+> - COMPLETE: Implemented and verified through applicable validation.
+> - PARTIAL: Implemented but incomplete or not fully validated.
+> - MISSING: No functional implementation exists.
+> - BLOCKED: Cannot be completed or verified because a dependency is unavailable.
+> This is an audit only. Do not implement missing features, fix bugs, redesign the application, or modify Robert's or Doug's source files.
+>
+> Record this audit in my individual prompt log and present the complete results for my review before committing or pushing any changes.
+
+**Summary of response:** Fetched the latest shared `main` and reviewed Robert's prompt log, source code, tests, and authored commit history. The three implementations are present and automated validation passed, but I marked each PARTIAL because desktop GUI startup and interactions were not manually verified; no application source was changed.
+**Files changed:** prompt-logs/Brayallen.md
+
+## 2026-12-07 18:39 (local time)
+**Prompt:**
+> I want to verify Robert Coffie's implementation before proceeding with final integration and visual improvements.
+>
+> Safely pull the latest changes from the shared GitHub repository. Read AGENTS.md, spec.md, Robert's individual prompt log, the existing application source code, and the Git commit history.
+>
+> Perform a comprehensive implementation audit of Robert's three original development prompts.
+>
+> Do not assume that a feature is complete simply because a prompt was submitted or recorded in a prompt log. Inspect the actual source code and perform applicable validation tests.
+>
+> ## Robert — Prompt 1: Application Foundation and Database
+> Verify:
+>
+> - Functional Python and CustomTkinter application.
+> - Successful application startup.
+> - Navigation between all five application screens.
+> - Functional SQLite database structure.
+> - Database tables for rounds, penalties, and club distances.
+> - Reusable database functions.
+> - Stable record IDs.
+> - Foreign keys and database constraints.
+> - Atomic database transactions.
+> - Proper distinction between missing values and recorded zeros.
+> - Documented database interfaces.
+> - Complete requirements.txt file.
+> - Compatibility with Doug's statistical calculations and Brayden's Club Distances and Improvement Coach implementations.
+>
+> ## Robert — Prompt 2: Round Entry
+> Verify:
+>
+> - Functional Enter New Round screen.
+> - Date, course name, holes played, and gross score inputs.
+> - All required and optional putting statistics.
+> - All required and optional driving statistics.
+> - Fairway opportunities and fairways hit.
+> - Greens in regulation.
+> - Up-and-down attempts and successes.
+> - Bunker visits and sand saves.
+> - All four penalty stroke categories.
+> - Required-field validation.
+> - Numeric and logical-bound validation.
+> - Paired-field validation.
+> - Putting distribution validation.
+> - Rejection of total putts below the minimum implied by the putting distribution.
+> - Rejection of longest driving distance below average driving distance.
+> - Rejection of successful attempts exceeding total opportunities.
+> - Proper handling of missing values and recorded zeros.
+> - Clear validation error messages.
+> - Successful saving of valid 9-hole and 18-hole rounds.
+> - Prevention of invalid or partially saved rounds.
+>
+> ## Robert — Prompt 3: Round Management and Persistence
+> Verify:
+>
+> - Functional Round History interface.
+> - Ability to view previously saved rounds.
+> - Ability to edit existing rounds.
+> - Ability to delete rounds with confirmation.
+> - Preservation of stable round IDs when editing.
+> - Prevention of accidental duplicate records.
+> - Successful database persistence after closing and reopening the application.
+> - Atomic updates and rollback behavior.
+> - Functional database backup.
+> - Graceful handling of missing or corrupted database files.
+> - Automatic refresh of Dashboard statistics after round changes.
+> - Automatic refresh of Performance Analysis after round changes.
+> - Automatic refresh of Improvement Coach recommendations after round changes.
+>
+> ## Integration Validation
+> Verify that Robert's implementation integrates correctly with Doug's and Brayden's completed features.
+>
+> Test the following workflows using an isolated test database:
+>
+> 1. Save a valid round and verify that the Dashboard updates.
+> 2. Verify that the round appears in Performance Analysis.
+> 3. Verify that the Improvement Coach uses the newly recorded statistics.
+> 4. Edit the round and confirm that affected statistics and recommendations update correctly.
+> 5. Delete the round and confirm that affected statistics and recommendations update correctly.
+> 6. Save club distances and verify that round-management operations do not alter the club distance profile.
+> 7. Close and reopen the database and verify that saved information persists.
+> 8. Attempt invalid round entries and confirm that invalid records are not saved.
+>
+> ## Automated Validation
+>
+> - Run the full existing automated test suite.
+> - Run applicable validation cases from spec.md.
+> - Check Python compilation.
+> - Run git diff --check.
+> - Identify any application errors, failed tests, or integration issues.
+> - Do not modify or delete existing user data.
+> - Do not claim manual GUI validation unless it was actually performed.
+> - Clearly distinguish automated tests from manual tests.
+>
+> ## GitHub Verification
+> Review Robert's Git commit history and individual prompt log.
+>
+> Verify that:
+>
+> - Robert has made individual implementation commits.
+> - His application source code is committed and pushed to the shared main branch.
+> - His prompt log documents his development process.
+> - All three assigned development prompts have corresponding functional implementations.
+> - His contributions are integrated with the current application.
+>
+> ## Required Audit Report
+> Provide:
+>
+> 1. A summary table showing the completion status of Robert's three prompts.
+> 2. A requirement-by-requirement implementation audit.
+> 3. Relevant source files and functions supporting each completion claim.
+> 4. Expected and actual validation results.
+> 5. Total automated tests passed and failed.
+> 6. Any unperformed manual validation tests.
+> 7. Missing or incomplete functionality.
+> 8. Integration issues affecting Doug's or Brayden's features.
+> 9. Relevant Git commits and authors.
+> 10. A prioritized list of any remaining tasks Robert must complete.
+> 11. A final determination of whether Robert's assigned implementation is complete.
+> 12. A final determination of whether the team is ready for visual redesign and final integration.
+> Use these statuses:
+>
+> - COMPLETE: Implemented and verified through applicable validation.
+> - PARTIAL: Implemented but incomplete or not fully validated.
+> - MISSING: No functional implementation exists.
+> - BLOCKED: Cannot be completed or verified because a dependency is unavailable.
+> This is an audit only. Do not implement missing features, fix bugs, redesign the application, or modify Robert's or Doug's source files.
+>
+> Record this audit in my individual prompt log and present the complete results for my review before committing or pushing any changes.
+
+**Summary of response:** Fetched the latest shared `main` and reviewed Robert's prompt log, source code, tests, and authored commit history. The three implementations are present and automated validation passed, but I marked each PARTIAL because desktop GUI startup and interactions were not manually verified; no application source was changed.
+**Files changed:** prompt-logs/Brayallen.md
+
 ## 2026-12-07 18:24 (local time)
 **Prompt:**
 > Pull the latest changes from GitHub and summarize what my teammates changed since my last session.
 
 **Summary of response:** Fast-forwarded to Doug’s `Doug Prompt 3` commit. It connects the shared recommendation engine to Performance Analysis, adds a recorded-performance summary with sample counts, displays recommendation statuses and practice guidance without ranking categories, and updates Doug’s prompt log.
 **Files changed:** prompt-logs/Brayallen.md
+
+## 2026-12-07 18:44 (local time)
+**Prompt:**
+> I want to expand GolfIQ's Improvement Coach into a personalized golf practice and improvement system that provides specific, actionable golf drills based on the user's recorded round statistics.
+>
+> Read AGENTS.md, spec.md, the existing application source code, database structure, statistical calculations, and recommendation logic. Safely pull the latest changes before making modifications.
+>
+> Preserve all existing functionality, recommendation thresholds, minimum sample size requirements, validation rules, and historical user data.
+>
+> ### 1. Enhanced round statistics
+> Add support for the following optional information where it does not already exist:
+>
+> - Golfer handedness: right-handed or left-handed, stored as a user preference.
+> - Fairways missed left.
+> - Fairways missed right.
+> - Fairways missed other.
+> - Greens missed left.
+> - Greens missed right.
+> - Greens missed short.
+> - Greens missed long.
+> - Greens missed other.
+> - Optional typical ball-flight classification, including straight, push, pull, slice, hook, fade, and draw.
+> Use backward-compatible SQLite database migrations. Do not delete, recreate, or overwrite existing user data.
+>
+> Update round entry, editing, retrieval, and persistence to support these fields.
+>
+> Validate that directional miss counts are nonnegative integers and do not exceed the applicable number of missed fairways or greens. If a complete directional breakdown is supplied, its total must match the corresponding number of misses. Preserve the distinction between unavailable data and recorded zeros.
+>
+> ### 2. Personalized performance analysis
+> Extend the existing statistical calculation module to identify directional tendencies and recurring performance patterns.
+>
+> Calculate directional miss percentages using only rounds with sufficient recorded directional data.
+>
+> Return contributing sample sizes and clearly identify insufficient data.
+>
+> Do not treat missing directional data as zero misses.
+>
+> Establish documented and configurable minimum sample sizes and thresholds for identifying directional tendencies. Do not modify the existing six recommendation thresholds without approval.
+>
+> ### 3. Golf drill library
+> Create a reusable, structured library of golf practice drills covering:
+>
+> - Driving accuracy.
+> - Clubface control.
+> - Swing path.
+> - Alignment.
+> - Approach-shot accuracy.
+> - Iron contact.
+> - Distance control.
+> - Lag putting.
+> - Short putting.
+> - Chipping.
+> - Pitching.
+> - Bunker play.
+> - Penalty reduction.
+> - Course management.
+> Each drill should include:
+>
+> - Drill name.
+> - Performance category.
+> - Purpose.
+> - Equipment required.
+> - Step-by-step instructions.
+> - Suggested repetitions or practice duration.
+> - A measurable practice objective.
+> - Applicable performance patterns.
+> Each drill should be practical and realistic golf practice that can be performed at a driving range, putting green, short-game practice area, or golf course.
+>
+> ### 4. Data-driven drill recommendations
+> Extend the existing recommendation logic so that each triggered performance issue produces relevant suggested drills.
+>
+> Examples:
+>
+> - Low fairway accuracy with a dominant right-side miss pattern: suggest alignment, clubface control, and appropriate swing-path drills.
+> - Low fairway accuracy with a dominant left-side miss pattern: suggest alignment and clubface-control drills appropriate to the golfer's handedness and recorded ball flight.
+> - Frequent three-putts: suggest lag-putting and distance-control drills.
+> - Excessive putts per hole: suggest appropriate putting accuracy and distance-control drills.
+> - Low greens in regulation: suggest approach accuracy, iron contact, and distance-control drills.
+> - Frequent short approach misses: suggest carry-distance calibration and distance ladder drills.
+> - Frequent long approach misses: suggest distance-control and club-selection exercises.
+> - Low up-and-down success: suggest landing spot, chipping, and short-game challenge drills.
+> - Low sand-save percentage: suggest bunker entry-point and distance-control drills.
+> - Frequent penalty strokes: suggest shot-dispersion practice, target selection, and course management exercises.
+> Account for golfer handedness and available ball-flight information when suggesting potential swing-related causes.
+>
+> Never claim that directional misses alone prove a specific swing fault. Present mechanical explanations as possible causes rather than confirmed diagnoses.
+>
+> When detailed directional information is unavailable, provide general drills based on the existing performance statistics.
+>
+> ### 5. Improvement Coach interface
+> Redesign the Improvement Coach screen to display personalized recommendation cards.
+>
+> Each card should contain:
+>
+> - Performance category.
+> - Current recorded metric.
+> - Recommendation threshold.
+> - Contributing sample size.
+> - Identified performance pattern.
+> - Explanation of why the recommendation was generated.
+> - Potential contributing factors.
+> - Two or three relevant practice drills.
+> - Clear drill instructions.
+> - Suggested repetitions or practice duration.
+> - A measurable practice goal.
+> Organize the information so users can quickly understand their weaknesses and know exactly what to practice.
+>
+> Use the existing GolfIQ visual theme and maintain a clean, professional, golf-inspired appearance.
+>
+> Do not rank unrelated performance metrics against one another without a justified methodology.
+>
+> ### 6. Technical requirements
+>
+> - Continue using the existing Python, CustomTkinter, and SQLite architecture.
+> - Reuse the existing statistical calculation and recommendation modules.
+> - Avoid duplicating calculation logic.
+> - Keep the drill library separate from the user interface.
+> - Use deterministic, data-driven recommendation rules.
+> - Do not require external AI services, API keys, subscriptions, or internet access.
+> - Preserve compatibility with previously saved rounds.
+> - Automatically update recommendations when rounds are added, edited, or deleted.
+>
+> ### 7. Validation
+> Create and run automated tests covering:
+>
+> - All six existing recommendation categories.
+> - Correct drill selection for different performance weaknesses.
+> - Dominant left-side and right-side miss patterns.
+> - Right-handed and left-handed golfers.
+> - Missing directional information.
+> - Insufficient sample sizes.
+> - Balanced directional misses.
+> - Invalid directional counts.
+> - Backward-compatible database migrations.
+> - Persistence of newly recorded statistics.
+> - Recommendation updates after round edits and deletions.
+> - Continued operation of all existing application features.
+> Run the full existing automated test suite and Python compilation checks.
+>
+> Clearly distinguish automated validation from manual GUI testing. Do not fabricate validation results.
+>
+> Update spec.md to document the approved feature expansion, new optional data fields, recommendation rules, drill library, and validation requirements.
+>
+> Record all work in my individual prompt log.
+>
+> Present the implementation, modified files, expected and actual test results, and remaining issues for my review before committing and pushing.
+
+**Summary of response:** Continued the Improvement Coach expansion with additive SQLite migrations, directional statistics and drill selection, round-form support, detailed Coach cards, documentation, and regression tests. The live database was not modified; validation was run against temporary databases and an isolated copy of the existing database.
+**Files changed:** database/database.py, database/README.md, screens/enter_round.py, calculations/statistics.py, calculations/recommendations.py, calculations/drills.py, screens/improvement_coach.py, spec.md, tests/test_database.py, tests/test_enter_round.py, tests/test_statistics.py, tests/test_recommendations.py, prompt-logs/Brayallen.md
+
+## 2026-12-07 18:56 (local time)
+**Prompt:**
+> Continue from the existing uncommitted changes for the Improvement Coach expansion.
+>
+> Do not restart the implementation or undo any existing changes.
+>
+> You were evaluating the testing approach before the previous generation was interrupted.
+>
+> Immediately perform the following tasks:
+>
+> 1. Inspect the current working tree and identify completed and incomplete functionality.
+> 2. Run the full automated test suite.
+> 3. Fix any failures introduced by the new implementation.
+> 4. Complete any remaining requirements from my previous prompt.
+> 5. Rerun the full automated test suite and Python compilation checks.
+> 6. Verify that existing functionality and historical user data are preserved.
+> 7. Update spec.md and my individual prompt log as required.
+> 8. Provide a concise implementation and validation report.
+> Execute the tests directly rather than spending additional time planning the testing approach.
+>
+> Clearly identify any remaining issues or unperformed manual validation.
+>
+> Do not commit or push until I review and approve the changes.
+
+**Summary of response:** Inspected the in-progress tree, ran the full suite, corrected the Coach test fixtures exposed by the new handedness preference, and completed the remaining expansion and migration coverage. Final full-suite, compilation, Pylance call-site compatibility, and isolated historical-data checks are reported with the review summary.
+**Files changed:** tests/test_recommendations.py, tests/test_database.py, tests/test_enter_round.py, calculations/recommendations.py, calculations/statistics.py, screens/improvement_coach.py, spec.md, prompt-logs/Brayallen.md
