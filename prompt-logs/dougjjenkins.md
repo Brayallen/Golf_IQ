@@ -161,3 +161,99 @@
 
 **Summary of response:** Pulled the latest changes and found one commit since the previous sync. The commit contains only Doug’s own prompt-log entries for the calculations and Dashboard requests plus sync summaries; no teammate application code or specification changes were included.
 **Files changed:** Updated `prompt-logs/dougjjenkins.md`
+
+## 2026-12-07 17:29 (local time)
+**Prompt:**
+> I am Doug Jenkins, responsible for Dashboard and Performance Analysis for GolfIQ.
+>
+> Read AGENTS.md, spec.md, and the relevant existing repository files. Pull the latest changes, check the
+>
+> working tree, and record this prompt in my individual prompt log according to the repository instructions.
+>
+> Implement the Performance Analysis screen described in Sections 4, 5, and 7 of spec.md.
+>
+> Use existing database functions and the statistical calculation module to display score progression,
+>
+> putting performance, driving distance and accuracy, GIR performance, iron and club distance
+>
+> comparisons, penalty and short-game performance, historical round comparisons, and recent versus
+>
+> previous performance trends.
+>
+> Follow the specified trend rule: compare up to the latest five valid observations with up to the five
+>
+> immediately preceding valid observations. Each period must contain at least three observations.
+>
+> Do not compare or rank unrelated metrics using a shared scale. Use appropriate labels, units, and
+>
+> separate scales.
+>
+> Do not treat missing data as zero or claim that a particular statistic caused a score change.
+>
+> Integrate Brayden’s recommendation module where applicable without duplicating its logic.
+>
+> Ensure charts and historical statistics update when saved rounds change.
+>
+> Run chart, trend, historical comparison, and insufficient-data tests. Explain the chart logic and trend
+>
+> calculations.
+>
+> Run the applicable validation tests from Section 9. Report expected and actual results, failures, and
+>
+> remaining issues. Explain the implemented code and show me the changes for review before committing
+>
+> and pushing.
+
+**Summary of response:** Pulled the latest changes and inspected the repository. It still contains only the specification, instructions, and prompt logs; there are no existing database, calculation, chart, screen, or recommendation modules to integrate with, so implementation and tests are blocked until the app foundation is available.
+**Files changed:** Updated `prompt-logs/dougjjenkins.md`
+
+## 2026-12-07 17:37 (local time)
+**Prompt:**
+> I am Doug Jenkins, responsible for Dashboard and Performance Analysis for GolfIQ.
+>
+> Read AGENTS.md, spec.md, and the relevant existing repository files. Pull the latest changes, check the
+>
+> working tree, and record this prompt in my individual prompt log according to the repository instructions.
+>
+> Review Robert’s database schema and functions before implementing calculations/statistics.py according
+>
+> to Section 4 of spec.md.
+>
+> Include average scores separated by round length, average score per hole, 18-hole-equivalent scores,
+>
+> average putts separated by round length, putts per hole, fairway accuracy, GIR percentage, three-putt
+>
+> percentage, weighted average driving distance, up-and-down percentage, sand save percentage,
+>
+> penalties per round/per hole/per 18-hole equivalent, and historical performance trends.
+>
+> Follow the exact formulas, denominator rules, missing-data requirements, and trend comparison rules in
+>
+> spec.md.
+>
+> Preserve full numerical precision during calculations and apply display rounding only when presenting
+>
+> results.
+>
+> Return calculated values and contributing sample sizes in a consistent, documented structure that
+>
+> Brayden can reuse for the Improvement Coach.
+>
+> Do not implement recommendation logic or duplicate Robert’s database functions.
+>
+> Create and run automated tests using the known numerical examples in Section 9, including
+>
+> mixed-length rounds, missing values, recorded zeros, weighted averages, zero denominators, and
+>
+> insufficient trend data.
+>
+> Explain the calculation logic and function interfaces.
+>
+> Run the applicable validation tests from Section 9. Report expected and actual results, failures, and
+>
+> remaining issues. Explain the implemented code and show me the changes for review before committing
+>
+> and pushing.
+
+**Summary of response:** Pulled the latest changes and inspected the repository. It contains no application code, `calculations/statistics.py`, Robert’s database schema, or database functions; implementation and tests remain blocked until that foundation is added.
+**Files changed:** Updated `prompt-logs/dougjjenkins.md`
