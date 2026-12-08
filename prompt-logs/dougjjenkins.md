@@ -484,3 +484,73 @@
 
 **Summary of response:** Moved the earlier prompts recorded in the misnamed log into `dougjjenkins.md` and removed `dougjjenkins55.md`, as requested.
 **Files changed:** prompt-logs/dougjjenkins.md, deleted prompt-logs/dougjjenkins55.md
+
+## 2026-12-07 18:24 (local time)
+**Prompt:**
+> run the app
+
+**Summary of response:** Confirmed the branch was up to date and attempted to launch the application with `python3 app.py`. Launch was blocked because `customtkinter` is not installed in the environment.
+**Files changed:** prompt-logs/dougjjenkins.md
+
+## 2026-12-08 11:07 (local time)
+**Prompt:**
+> Pull the latest changes from GitHub and summarize what my teammates changed since my last session.
+
+**Summary of response:** Pulled `origin/main` with a fast-forward from 8f4a211 to 251cb47 and reviewed the four new commits and aggregate file changes. Summarized teammate work in the response.
+**Files changed:** prompt-logs/dougjjenkins.md
+
+## 2026-12-08 11:09 (local time)
+**Prompt:**
+> why cant I type in the terminal?
+
+**Summary of response:** Explained that the terminal may not have focus or a running process may be occupying it, and gave quick checks to restore the prompt.
+**Files changed:** prompt-logs/dougjjenkins.md
+
+## 2026-12-08 11:10 (local time)
+**Prompt:**
+> the terminal is read only what do I do
+
+**Summary of response:** Pointed the user to VS Code's terminal read-only toggle, available from the terminal menu or Command Palette.
+**Files changed:** prompt-logs/dougjjenkins.md
+
+## 2026-12-08 11:12 (local time)
+**Prompt:**
+> how do I install customtkinter
+
+**Summary of response:** Checked the project requirements and provided the pip command to install CustomTkinter.
+**Files changed:** prompt-logs/dougjjenkins.md
+
+## 2026-12-08 11:14 (local time)
+**Prompt:**
+> Read AGENTS.md, spec.md, and the relevant existing repository files. Pull the latest changes, check the
+>
+> working tree, and record this prompt in my individual prompt log according to the repository instructions.
+>
+> Review the complete application against every requirement in spec.md. Run existing automated tests
+>
+> and applicable positive, negative, and break tests in Section 9.
+>
+> Create a validation report containing test name, expected result, actual result, pass/fail status, and issues
+>
+> identified.
+>
+> Verify all five screens work together, calculations are accurate, data persists, invalid inputs are handled
+>
+> correctly, and recommendations follow the specified thresholds.
+>
+> Identify differences between the specification and implemented application.
+>
+> Do not mark a test as passed unless it has actually been performed. Clearly distinguish automated tests,
+>
+> manually performed tests, and tests still requiring human verification.
+>
+> Do not overwrite another teammate's work. Identify issues and coordinate fixes with the responsible team
+>
+> member.
+>
+> Explain remaining problems and recommend next steps. Show me the results and proposed changes for
+>
+> review before committing and pushing.
+
+**Summary of response:** Pulled the latest branch and began a spec-driven validation, preserving the existing working-tree prompt-log changes. Will report executed automated checks separately from GUI and persistence checks that require manual verification.
+**Files changed:** prompt-logs/dougjjenkins.md
