@@ -36,3 +36,27 @@
 
 **Summary of response:** Pulled two teammate commits; both only updated Doug's and Brayden's individual prompt logs with GitHub sync notes. No app code or specification changed.
 **Files changed:** prompt-logs/Coffierobert.md
+## 2026-12-07 17:29 (local time)
+**Prompt:**
+> Pull the latest changes from GitHub and summarize what my teammates changed since my last session.
+
+**Summary of response:** Pulled the latest GitHub changes. Doug and Brayden added prompt-log entries about their requested calculation, dashboard, and recommendation work, but report those implementations were blocked pending source interfaces; no application files changed in their commits.
+**Files changed:** prompt-logs/Coffierobert.md
+## 2026-12-07 17:35 (local time)
+**Prompt:**
+> I am Robert Coffie, responsible for Round Entry and Database for GolfIQ. Read AGENTS.md, spec.md, and the relevant existing repository files. Pull the latest changes, check the working tree, and record this prompt in my individual prompt log according to the repository instructions. Review existing round entry and database functionality. Complete the remaining database and round management requirements in spec.md:- Viewing previously saved rounds- Editing existing rounds- Deleting rounds with user confirmation- Preserving stable round IDs- Preventing duplicate or partially saved records- Updating derived statistics after edits or deletions- Maintaining data across application sessions- Providing a safe SQLite database backup method- Handling missing or corrupted database files gracefully Coordinate with Doug regarding where historical round management should appear. Preserve the five primary screens specified in spec.md. Run positive, negative, persistence, and break tests. Verify database operations are atomic and invalid or interrupted saves do not leave incomplete records. Run the applicable validation tests from Section 9. Report expected and actual results, failures, and remaining issues. Explain the implemented code and show me the changes for review before committing and pushing.
+
+**Summary of response:** Reviewed the existing database and round-entry interfaces, pulled latest changes, and implemented round history, editing, confirmed deletion, idempotent saves, backup/recovery behavior, and regression tests. Historical records are placed within the Enter New Round screen; Doug could not be reached because the GitHub connector is not connected. Changes remain uncommitted and unpushed for review.
+**Files changed:** database/database.py; database/__init__.py; database/README.md; screens/enter_round.py; app.py; tests/test_database.py; tests/test_enter_round.py; prompt-logs/Coffierobert.md
+## 2026-12-07 17:42 (local time)
+**Prompt:**
+> My teammates have audited the shared GolfIQ repository and confirmed that main contains only AGENTS.md, spec.md, and individual prompt logs. No Python application code is available.\
+> Check my local working tree, Git remote, current branch, all local and remote branches, uncommitted changes, and commit history to determine whether my Prompt 1 application foundation and database implementation exists locally or on another branch but has not been pushed or merged into main.\
+> If the implementation already exists, preserve it, validate it, and safely integrate it into the shared main branch.\
+> If the implementation does not exist, resume my original Prompt 1 and actually implement the application foundation, navigation, SQLite database, reusable database functions, documented interfaces, requirements.txt, and applicable tests according to AGENTS.md and spec.md.\
+> Do not simply record the prompt or describe an implementation plan. Create the functional application files if they are missing.\
+> Run the applicable validation tests, report the results, and present the changes for my review. Once I approve, commit and push the implementation to the shared main branch using my own GitHub account.\
+> Verify that the actual Python source files are available on GitHub. Record this work in my individual prompt log.
+
+**Summary of response:** Audited all local and remote branches and found the foundation committed locally but not on origin/main, with the round-entry and management implementation present as uncommitted working-tree files. Validated the local implementation and kept it unpushed for review pending approval.
+**Files changed:** prompt-logs/Coffierobert.md

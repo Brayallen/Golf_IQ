@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+golf_data.db
+golf_data.db-shm
+golf_data.db-wal

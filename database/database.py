@@ -5,8 +5,10 @@ from __future__ import annotations
 from contextlib import contextmanager
 from datetime import date
 import math
+import os
 from pathlib import Path
 import sqlite3
+import tempfile
 from typing import Any, Iterator, Mapping
 from uuid import uuid4
 
@@ -110,15 +112,29 @@ class Database:
 
     def __init__(self, path: str | Path = "golf_data.db") -> None:
         self.path = str(path)
-        if self.path != ":memory:":
-            Path(self.path).parent.mkdir(parents=True, exist_ok=True)
-        self.connection = sqlite3.connect(self.path, isolation_level=None)
-        self.connection.row_factory = sqlite3.Row
-        self.connection.execute("PRAGMA foreign_keys = ON")
-        self.initialize()
+        self.connection: sqlite3.Connection | None = None
+        try:
+            if self.path != ":memory:":
+                Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+            self.connection = sqlite3.connect(self.path, isolation_level=None)
+            self.connection.row_factory = sqlite3.Row
+            self.connection.execute("PRAGMA foreign_keys = ON")
+            self.initialize()
+        except (sqlite3.DatabaseError, OSError) as exc:
+            if self.connection is not None:
+                self.connection.close()
+            raise DatabaseError(
+                f"Database unavailable or corrupted at {self.path!r}. Existing data was not replaced. "
+                "Restore a known-good backup or move the damaged file aside before restarting."
+            ) from exc
+        except Exception:
+            if self.connection is not None:
+                self.connection.close()
+            raise
 
     def close(self) -> None:
-        self.connection.close()
+        if self.connection is not None:
+            self.connection.close()
 
     def __enter__(self) -> "Database":
         return self
@@ -128,6 +144,8 @@ class Database:
 
     @contextmanager
     def transaction(self) -> Iterator[sqlite3.Connection]:
+        if self.connection is None:
+            raise DatabaseError("Database connection is closed")
         self.connection.execute("BEGIN IMMEDIATE")
         try:
             yield self.connection
@@ -143,7 +161,7 @@ class Database:
             f"typeof({field}) = '{'integer' if field in COUNT_FIELDS else 'real'}'))"
             for field in sorted(NONNEGATIVE_FIELDS)
         )
-        self.connection.executescript(f"""
+        schema_script = f"""
             CREATE TABLE IF NOT EXISTS rounds (
                 id TEXT PRIMARY KEY,
                 round_date TEXT NOT NULL,
@@ -189,7 +207,13 @@ class Database:
                 CHECK (longest_distance_yd IS NULL OR average_distance_yd IS NULL OR longest_distance_yd >= average_distance_yd)
             );
             CREATE INDEX IF NOT EXISTS idx_rounds_date_id ON rounds(round_date, id);
-        """)
+        """
+        try:
+            self.connection.executescript("BEGIN IMMEDIATE;\n" + schema_script + "\nCOMMIT;")
+        except Exception:
+            if self.connection.in_transaction:
+                self.connection.rollback()
+            raise
 
     @staticmethod
     def _round_record(row: sqlite3.Row, penalties: dict[str, int] | None = None) -> dict[str, Any]:
@@ -207,6 +231,12 @@ class Database:
         record_id = round_id or str(uuid4())
         fields = ("id", *ROUND_FIELDS)
         with self.transaction() as conn:
+            existing = conn.execute("SELECT * FROM rounds WHERE id = ?", (record_id,)).fetchone()
+            if existing is not None:
+                existing_values = {field: existing[field] for field in ROUND_FIELDS}
+                if existing_values == clean and self._get_penalties(record_id) == (penalty_values or {}):
+                    return record_id
+                raise DatabaseError(f"Round ID already exists with different data: {record_id}")
             conn.execute(f"INSERT INTO rounds ({', '.join(fields)}) VALUES ({', '.join('?' for _ in fields)})", (record_id, *(clean[f] for f in ROUND_FIELDS)))
             if penalty_values is not None:
                 conn.executemany("INSERT INTO round_penalties(round_id, category, strokes) VALUES (?, ?, ?)", ((record_id, k, v) for k, v in penalty_values.items()))
@@ -234,7 +264,14 @@ class Database:
         rows = self.connection.execute("SELECT * FROM rounds ORDER BY round_date DESC, id")
         return [self._round_record(row, self._get_penalties(row["id"])) for row in rows]
 
-    def update_round(self, round_id: str, data: Mapping[str, Any], penalties: Mapping[str, int] | None = None) -> None:
+    def update_round(
+        self,
+        round_id: str,
+        data: Mapping[str, Any],
+        penalties: Mapping[str, int] | None = None,
+        *,
+        clear_penalties: bool = False,
+    ) -> None:
         clean = _validate_round(data)
         penalty_values = self._validate_penalties(penalties)
         assignments = ", ".join(f"{field} = ?" for field in ROUND_FIELDS)
@@ -242,9 +279,10 @@ class Database:
             cursor = conn.execute(f"UPDATE rounds SET {assignments} WHERE id = ?", (*(clean[f] for f in ROUND_FIELDS), round_id))
             if cursor.rowcount != 1:
                 raise DatabaseError(f"Round not found: {round_id}")
-            if penalties is not None:
+            if penalties is not None or clear_penalties:
                 conn.execute("DELETE FROM round_penalties WHERE round_id = ?", (round_id,))
-                conn.executemany("INSERT INTO round_penalties(round_id, category, strokes) VALUES (?, ?, ?)", ((round_id, k, v) for k, v in penalty_values.items()))
+                if penalty_values is not None:
+                    conn.executemany("INSERT INTO round_penalties(round_id, category, strokes) VALUES (?, ?, ?)", ((round_id, k, v) for k, v in penalty_values.items()))
 
     def delete_round(self, round_id: str) -> bool:
         with self.transaction() as conn:
@@ -271,8 +309,28 @@ class Database:
         return [stored.get(name, {"club_name": name, "average_distance_yd": None, "longest_distance_yd": None}) for name in CLUB_NAMES]
 
     def backup_to(self, destination: str | Path) -> None:
-        target = sqlite3.connect(str(destination))
+        destination_path = Path(destination).resolve()
+        source_path = Path(self.path).resolve() if self.path != ":memory:" else None
+        if source_path is not None and destination_path == source_path:
+            raise ValidationError("Backup destination must differ from the active database file")
+        if not destination_path.parent.exists():
+            raise DatabaseError(f"Backup directory does not exist: {destination_path.parent}")
+        file_descriptor, temporary_name = tempfile.mkstemp(
+            prefix=f".{destination_path.name}.", suffix=".tmp", dir=destination_path.parent
+        )
+        os.close(file_descriptor)
+        target = sqlite3.connect(temporary_name)
         try:
             self.connection.backup(target)
-        finally:
+            check = target.execute("PRAGMA quick_check").fetchone()[0]
+            if check != "ok":
+                raise DatabaseError(f"SQLite backup verification failed: {check}")
             target.close()
+            os.replace(temporary_name, destination_path)
+        except Exception:
+            target.close()
+            try:
+                os.unlink(temporary_name)
+            except FileNotFoundError:
+                pass
+            raise

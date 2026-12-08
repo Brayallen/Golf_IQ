@@ -2,7 +2,7 @@
 
 import customtkinter as ctk
 
-from database import Database
+from database import Database, DatabaseError
 from screens.club_distances import ClubDistancesScreen
 from screens.dashboard import DashboardScreen
 from screens.enter_round import EnterRoundScreen
@@ -21,7 +21,21 @@ class GolfIQApp(ctk.CTk):
 
     def __init__(self):
         super().__init__()
-        self.database = Database()
+        try:
+            self.database = Database()
+        except DatabaseError as exc:
+            self.database = None
+            self.title("GolfIQ — Database unavailable")
+            self.geometry("680x260")
+            ctk.CTkLabel(self, text="GolfIQ could not open its database", font=ctk.CTkFont(size=22, weight="bold")).pack(padx=24, pady=(24, 8))
+            ctk.CTkLabel(
+                self,
+                text=f"{exc}\n\nYour database was not replaced. Restore a backup or move the damaged file aside, then restart.",
+                wraplength=620,
+                justify="left",
+            ).pack(fill="x", padx=24, pady=8)
+            ctk.CTkButton(self, text="Close", command=self.destroy).pack(pady=16)
+            return
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.title("GolfIQ")
         self.geometry("1000x680")
@@ -50,7 +64,8 @@ class GolfIQApp(ctk.CTk):
         self.current_screen.pack(fill="both", expand=True)
 
     def close(self):
-        self.database.close()
+        if self.database is not None:
+            self.database.close()
         self.destroy()
 
 
