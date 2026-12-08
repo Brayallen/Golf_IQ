@@ -1,13 +1,13 @@
 # GolfIQ Validation Report
 
 **Review date:** 2026-12-08 (local time)
-**Branch:** `main`, synchronized with `origin/main` at `251cb47`
+**Branch:** `main`; the conflict-side report recorded `251cb47` as synchronized with `origin/main`
 **Reviewer:** Doug Jenkins
 
 ## Scope and execution
 
 - Read `AGENTS.md`, the complete `spec.md` including Section 9, and the main application, database, date-formatting, statistics, and project documentation files.
-- Pulled with `git pull --ff-only origin main`; result: already up to date.
+- Pull history differs between the two report versions: this review turn could not access `.git/FETCH_HEAD`; the incoming conflict-side report records a successful pull at `251cb47`. Confirm remote state with a fresh pull before relying on either snapshot.
 - Working tree before this review: only `prompt-logs/dougjjenkins.md` was modified. That pre-existing local prompt log was preserved.
 - `pytest -q` could not start because `pytest` is not installed in the selected Python environment. `python3 -m pytest -q` confirmed the same (`No module named pytest`).
 - Ran the repository's tests using `python3 -m unittest discover -v`: **88 tests passed, 0 failed**.
