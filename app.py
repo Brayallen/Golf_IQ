@@ -61,6 +61,7 @@ class GolfIQApp(ctk.CTk):
             DashboardScreen,
             EnterRoundScreen,
             ClubDistancesScreen,
+            PerformanceAnalysisScreen,
             ImprovementCoachScreen,
         ):
             self.current_screen = screen_type(self.content, self.database)
