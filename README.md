@@ -15,6 +15,7 @@ Recreational golfers may keep scores without being able to see which parts of th
 - Review chronological performance charts, trends, directional miss summaries, and contributing sample sizes.
 - Maintain average and longest club distances separately from round history.
 - Receive threshold-based, non-ranked practice recommendations and structured drills; optional handedness can tailor possible driving factors.
+- Open a curated instructional video from every Improvement Coach practice drill; recommendation logic does not depend on video links.
 - Keep records in a local SQLite database and create an in-app backup.
 
 ## Requirements and dependencies
@@ -63,6 +64,28 @@ The GolfIQ navigation wordmark is rendered as interface text; the repository con
 - [Python](https://www.python.org/) and [CustomTkinter](https://customtkinter.tomschimansky.com/) provide the application runtime and desktop interface.
 - [SQLite](https://www.sqlite.org/) provides local database storage.
 - The Dashboard photograph's author, source, and license are recorded above. GolfIQ does not use an external golf statistics dataset; calculations use values entered by the user.
+
+Every practice drill has a direct YouTube watch URL and a **Watch Practice Video** button. Labels distinguish an exact drill demonstration from related instruction. Public YouTube title/channel metadata and drill relevance were checked on 2026-12-08. This check did not establish that each player is currently playable in every region or free of subscription/access restrictions; those checks remain outstanding. Opening a video requires an internet connection and an available browser; GolfIQ does not download or embed videos.
+
+| Practice drill | Recommendation category | Video title | Instructor or organization | Video URL | Verification status |
+|---|---|---|---|---|---|
+| Three-Lane Tee Gate | Driving | Titleist Tips \| Driver Fairway Finder | Titleist | [Watch](https://www.youtube.com/watch?v=0MzGzW29Dhg) | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Alignment Stick Start Line | Driving; penalties | Improve Your Aim with these Alignment Stick Drills \| Titleist Tips | Titleist | [Watch](https://www.youtube.com/watch?v=Q8Y44h_MKx0) | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Clubface Start-Line Gate | Driving | FIX YOUR SLICE (FOREVER)- START WITH THE CLUBFACE | Rick Shiels Golf | [Watch](https://www.youtube.com/watch?v=k_t6NJHEqXM) | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Swing-Path Window | Driving | Fine Tune Your Golf Swing Shape with Alignment Sticks \| Titleist Tips | Titleist | [Watch](https://www.youtube.com/watch?v=umKkps7yHuU) | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Nine-Target Approach Practice | Approach | Hit Better Iron Shots with This Approach Strategy \| Titleist Tips | Titleist | [Watch](https://www.youtube.com/watch?v=Dyzb7UrEE94) | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Iron Contact Line | Approach | Easy drill to strike your irons! | Rick Shiels Golf | [Watch](https://www.youtube.com/watch?v=1KD3_cfS90w) | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Carry-Distance Ladder | Approach | Dial in Your Wedge Distances with Mark Blackburn \| Titleist Tips | Titleist | [Watch](https://www.youtube.com/watch?v=axtlmsy9K-A) | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Club Selection and Carry Check | Approach | The Truth About the APPROACH Shot that Nobody Tells You | Golf Sidekick | [Watch](https://www.youtube.com/watch?v=sJ6t1C6V3Ao) | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Lag-Putt Distance Ladder | Putting | How to Control Distance on Long Putts with Brad Faxon \| Golf Tips \| Titleist | Titleist | [Watch](https://www.youtube.com/watch?v=PckDowDswJU) | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Short-Putt Gate | Putting | GOLF: Putting Gate Drill | Eric Cogorno Golf | [Watch](https://www.youtube.com/watch?v=k9nN-FTM6eA) | Metadata/relevance checked; playback and free access unverified; exact drill demonstration |
+| Chip Landing Circle | Short game | How To Hit a High, Soft Landing Chip Shot (Easy Feel-Based Method) | Meandmygolf | [Watch](https://www.youtube.com/watch?v=RozqP_Vd8FQ) | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Pitching Distance Ladder | Short game | Short Pitch Shot Technique: The Cradle Drill Explained \| Titleist | Titleist | [Watch](https://www.youtube.com/watch?v=at50JpJXSKk) | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Up-and-Down Challenge | Short game | Master the Up and Down with this Drill from Cameron McCormick \| Titleist Tips | Titleist | [Watch](https://www.youtube.com/watch?v=Yot-hnqhDfM) | Metadata/relevance checked; playback and free access unverified; exact drill demonstration |
+| Bunker Entry-Line Drill | Bunker play | Dial In Your Bunker Strike | Meandmygolf | [Watch](https://www.youtube.com/watch?v=HaSA3IvRN34) | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Bunker Landing-Zone Ladder | Bunker play | How to Control Bunker Shot Distance \| Titleist Tips | Titleist | [Watch](https://www.youtube.com/watch?v=4hHgAtBDiZo) | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Safe-Target Dispersion Corridor | Penalties | When You Absolutely Need To Drive Your Golf Ball in the Fairway \| Titleist Tips | Titleist | [Watch](https://www.youtube.com/watch?v=aYCa1vO_i4k) | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Two-Target Decision Routine | Approach; penalties | Golf Course Management Strategy with Michael Breed \| Titleist Tips | Titleist | [Watch](https://www.youtube.com/watch?v=eIxgLuKybVo) | Metadata/relevance checked; playback and free access unverified; related instruction |
 
 ## Screenshots
 

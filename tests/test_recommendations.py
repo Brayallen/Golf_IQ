@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from app import GolfIQApp
+from calculations.drills import DRILL_LIBRARY, get_drill
 from calculations.recommendations import (
     RECOMMENDATION_RULES,
     generate_recommendations,
@@ -400,6 +401,127 @@ class RecommendationRuleTests(unittest.TestCase):
         self.assertIs(created["master"], content)
         self.assertIs(created["database"], shared_database)
         self.assertEqual(created["pack_options"], {"fill": "both", "expand": True})
+
+
+class DrillVideoLinkTests(unittest.TestCase):
+    def test_every_library_drill_has_complete_supported_video_metadata(self):
+        from screens.improvement_coach import _is_supported_video_url
+
+        self.assertTrue(DRILL_LIBRARY)
+        self.assertEqual(
+            len({drill.drill_id for drill in DRILL_LIBRARY}),
+            len(DRILL_LIBRARY),
+        )
+        for drill in DRILL_LIBRARY:
+            metadata = (
+                drill.video_url,
+                drill.video_title,
+                drill.video_instructor,
+                drill.video_metadata_checked_on,
+                drill.video_match_type,
+            )
+            with self.subTest(drill=drill.drill_id):
+                self.assertTrue(
+                    all(isinstance(value, str) and value.strip() for value in metadata)
+                )
+                self.assertEqual(
+                    drill.video_metadata_checked_on,
+                    "2026-12-08",
+                )
+                self.assertIn(
+                    drill.video_match_type,
+                    {"demonstration", "related_instruction"},
+                )
+                self.assertTrue(_is_supported_video_url(drill.video_url))
+
+    def test_every_drill_card_renders_and_opens_its_video_button(self):
+        widgets = []
+
+        class FakeWidget:
+            def __init__(self, _parent, **kwargs):
+                self.parent = _parent
+                self.kwargs = kwargs
+                widgets.append(self)
+
+            def pack(self, **_kwargs):
+                self.pack_kwargs = _kwargs
+                return self
+
+        coach = SimpleNamespace(winfo_toplevel=lambda: None)
+        coach._launch_drill_video = lambda url: ImprovementCoachScreen._launch_drill_video(
+            coach,
+            url,
+        )
+        with (
+            patch("screens.improvement_coach.ctk.CTkFrame", FakeWidget),
+            patch("screens.improvement_coach.ctk.CTkLabel", FakeWidget),
+            patch("screens.improvement_coach.ctk.CTkButton", FakeWidget),
+            patch("screens.improvement_coach.font", return_value=None),
+            patch("screens.improvement_coach.webbrowser.open_new_tab", return_value=True) as open_tab,
+        ):
+            for drill in DRILL_LIBRARY:
+                widgets.clear()
+                ImprovementCoachScreen._drill_card(
+                    coach,
+                    object(),
+                    get_drill(drill.drill_id),
+                )
+                with self.subTest(drill=drill.drill_id):
+                    video_button = next(
+                        widget
+                        for widget in widgets
+                        if widget.kwargs.get("text") == "Watch Practice Video"
+                    )
+                    video_label = next(
+                        widget
+                        for widget in widgets
+                        if widget.kwargs.get("text", "").startswith(
+                            ("Exact drill demonstration:", "Related instruction:")
+                        )
+                    )
+                    self.assertTrue(video_label.kwargs["text"].endswith(
+                        f"({drill.video_instructor})"
+                    ))
+                    video_button.kwargs["command"]()
+                    self.assertEqual(open_tab.call_args.args, (drill.video_url,))
+            self.assertEqual(open_tab.call_count, len(DRILL_LIBRARY))
+
+    def test_invalid_urls_and_browser_failures_are_reported(self):
+        from screens.improvement_coach import _open_verified_video
+
+        invalid_urls = (
+            "http://www.youtube.com/watch?v=k9nN-FTM6eA",
+            "https://youtube.com/watch?v=k9nN-FTM6eA",
+            "https://www.youtube.com/results?search_query=golf",
+            "https://www.youtube.com/watch?v=short",
+            "https://www.youtube.com.evil.example/watch?v=k9nN-FTM6eA",
+        )
+        with patch("screens.improvement_coach.webbrowser.open_new_tab") as open_tab:
+            for url in invalid_urls:
+                with self.subTest(url=url), self.assertRaises(ValueError):
+                    _open_verified_video(url)
+            open_tab.assert_not_called()
+
+        with patch(
+            "screens.improvement_coach.webbrowser.open_new_tab",
+            return_value=False,
+        ):
+            with self.assertRaisesRegex(OSError, "No browser"):
+                _open_verified_video(DRILL_LIBRARY[0].video_url)
+
+        coach = SimpleNamespace(winfo_toplevel=lambda: None)
+        with (
+            patch(
+                "screens.improvement_coach.webbrowser.open_new_tab",
+                side_effect=OSError("browser unavailable"),
+            ),
+            patch("screens.improvement_coach.messagebox.showerror") as showerror,
+        ):
+            ImprovementCoachScreen._launch_drill_video(
+                coach,
+                DRILL_LIBRARY[0].video_url,
+            )
+        self.assertEqual(showerror.call_count, 1)
 
 
 class RecommendationCalculationIntegrationTests(unittest.TestCase):

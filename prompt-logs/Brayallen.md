@@ -1557,3 +1557,72 @@
 
 **Summary of response:** Added an explicit problem statement, feature list, and known limitations to the README, and documented implementation details, deviations, and the missing screenshot deliverable in the spec while retaining the Validation Plan. Verified the three individual prompt logs and commit history; no genuine application screenshots are tracked, so that submission requirement remains open for human input.
 **Files changed:** README.md, spec.md, validation-report.md, prompt-logs/Brayallen.md
+
+## 2026-12-08 13:49 (local time)
+**Prompt:**
+> Pull the latest changes from GitHub and summarize what my teammates changed since my last session.
+
+**Summary of response:** Pulled `origin/main`; it was already up to date at `2d81dce`. No teammate commits arrived since the previous sync; the latest commit was Brayden Allen’s documentation update to the README, spec, validation report, and personal prompt log.
+**Files changed:** prompt-logs/Brayallen.md
+
+## 2026-12-08 13:58 (local time)
+**Prompt:**
+> Pasted text #1
+
+**Summary of response:** Added optional, curated video links to four Improvement Coach drills with a user-initiated browser action and explicit errors for invalid links or unavailable browsers. Added regression tests and updated README, spec, and validation report; the full unittest suite passed with 93 tests, compilation passed, and no manual playback was claimed. The attachment's full text was not present in the available transcript, so the visible prompt marker is recorded verbatim.
+**Files changed:** README.md, calculations/drills.py, screens/improvement_coach.py, spec.md, tests/test_recommendations.py, validation-report.md, prompt-logs/Brayallen.md
+
+## 2026-12-08 14:09 (local time)
+**Prompt:**
+> The instructional video feature has been implemented, but not every recommended practice drill has an associated video.
+>
+> I want every practice drill in GolfIQ to have at least one relevant, verified instructional video.
+>
+> Please complete the following:
+>
+> 1. Audit the entire practice drill library in drills.py and any other modules containing practice drills. Do not limit your audit to the recommendations currently displayed based on my recorded rounds.
+> 2. Identify every drill that is missing an instructional video, contains an invalid URL, or does not display a functional Watch Practice Video button.
+> 3. Research and assign at least one relevant instructional video to every existing practice drill. Prioritize reputable golf instructors and organizations such as Danny Maude, Rick Shiels, Peter Finch, PGA of America, and other established golf professionals.
+> 4. If an exact demonstration of a particular drill cannot be found, select a video that teaches the same underlying skill, technique, or practice objective. Clearly distinguish between an exact drill demonstration and related instruction where appropriate.
+> 5. Verify that every video:
+>
+> - Has a valid, publicly accessible URL.
+> - Is available to watch without a paid subscription.
+> - Corresponds with the drill's intended purpose.
+> - Comes from a reputable instructional source.
+> - Is not a generic search-results page or channel homepage.
+> 6. Ensure every practice drill displays a functional Watch Practice Video button that opens its corresponding video in the user's default browser.
+> 7. Preserve the existing button styling, drill instructions, recommendation logic, Next Round Focus functionality, statistical calculations, and application layout.
+> 8. Add an automated coverage test that checks the entire practice drill library and fails if any drill is missing required video metadata or contains an invalid URL format.
+> 9. Verify that every drill can display its video button, including drills that are not currently recommended based on my recorded rounds.
+> 10. Update the instructional video attribution section in README.md, spec.md, validation-report.md, and my individual prompt log as appropriate.
+>
+> The acceptance criteria are:
+>
+> - 100% of practice drills have verified instructional video links.
+> - 100% of practice drills display functional Watch Practice Video buttons.
+> - No fabricated, placeholder, or generic search-result URLs.
+> - No regression in existing application functionality.
+> - All automated tests pass.
+>
+> If you encounter internet access restrictions that prevent you from researching or verifying videos, explicitly report the restriction and provide a complete list of the remaining drills that require videos. Do not fabricate links or claim 100% coverage if it has not been achieved.
+>
+> Run the complete automated test suite, compilation checks, and git diff --check.
+>
+> Provide a final report containing a table with the following columns:
+>
+> - Practice drill
+> - Recommendation category
+> - Video title
+> - Instructor or organization
+> - Video URL
+> - Verification status
+>
+> Also report the total number of practice drills, number with verified videos, number without verified videos, and overall video coverage percentage.
+>
+> Do not introduce unrelated features or redesign existing components.
+>
+> Wait for my approval before committing and pushing.
+
+**Summary of response:** Added direct instructional-video metadata to all 17 practice drills, distinguished exact demonstrations from related instruction, changed the Coach action to **Watch Practice Video**, and added regression coverage that renders and invokes each drill's button. The complete 93-test suite, compilation, Pylance syntax checks, and `git diff --check` passed; YouTube metadata and relevance were checked, but playback and subscription-free access could not be verified because the integrated browser could not play the streams, so all 17 require human access confirmation. No commit or push was made.
+**Files changed:** README.md, calculations/drills.py, screens/improvement_coach.py, spec.md, tests/test_recommendations.py, validation-report.md, prompt-logs/Brayallen.md

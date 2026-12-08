@@ -154,3 +154,61 @@ Statuses distinguish performed automated checks from unperformed GUI/manual test
 3. Perform physical mouse-wheel and trackpad checks; record device/platform and results rather than treating normalization tests as evidence.
 4. Verify long course-name display and literal unusual text at normal and narrow widths; exercise persistence/edit/delete and club-distance reopen behavior using temporary data.
 5. The earlier final-validation changes were pushed to `main` at `200b3d1`. This documentation revision is pending review and has not been committed or pushed.
+
+## Improvement Coach video-link follow-up
+
+- Added optional video metadata to the existing drill data model. Only four drill cards currently have curated links; the other drills keep their existing instructions and show no video button because no suitable direct link was verified for them in this pass.
+- Checked the public YouTube oEmbed metadata for each included URL on 2026-12-08 and cross-checked the video title/channel and drill relevance in search results. The video pages are not embedded or opened automatically; actual playback from the desktop UI remains unverified.
+- Automated coverage checks metadata completeness across all 17 existing drill definitions, direct HTTPS YouTube watch URL validation, optional button visibility, mocked browser invocation, and user-visible browser-launch failure handling.
+
+| Test name | Expected result | Actual result | Status | Issues identified |
+|---|---|---|---|---|
+| `test_only_complete_verified_video_metadata_is_exposed` | All four included videos have complete metadata and supported URLs; other drills have no partial metadata. | Passed as part of the full suite. | PASS — automated | Video availability may change after the metadata check. |
+| `test_video_button_is_opt_in_and_opens_the_curated_url` | A curated drill shows an opt-in button that opens its URL; a drill without a verified link has no video button. | Passed with widget and browser behavior mocked. | PASS — automated | Does not confirm visual appearance or actual playback. |
+| `test_invalid_urls_and_browser_failures_are_reported` | Unsupported URLs never reach the browser; unavailable browser errors are shown to the user. | Passed with mocked browser calls and message dialog. | PASS — automated | Does not test an installed browser or network connection. |
+| Recommendation selection and thresholds | Video metadata does not change recommendation categories, thresholds, or selected drill order. | `python3 -m unittest discover -s tests -v`: 93 tests ran; all passed, including existing recommendation-selection and threshold assertions. | PASS — automated | No manual Coach interaction was performed. |
+| Python compilation and diff whitespace | Changed Python files compile and the patch has no whitespace errors. | `python3 -m compileall -q .` and `git diff --check` completed successfully. | PASS — automated | `pytest` is not installed in the selected Python environment; the repository's unittest suite ran successfully. |
+
+Manual status: No desktop session was launched for this follow-up. Coach-card appearance, clicking the button in the live app, actual browser launch, internet availability, and video playback remain NOT VERIFIED. No test opened an external URL.
+
+## Full practice-drill video coverage follow-up
+
+This follow-up supersedes the earlier four-video coverage snapshot above; that historical result is retained rather than erased. The complete library in `calculations/drills.py` contains 17 drills. Each now has a direct YouTube watch URL, title, instructor/organization, metadata-check date, and a match type distinguishing exact drill demonstrations from related instruction. The Coach card renders a **Watch Practice Video** button for every library item; videos are opened only after user action.
+
+Public YouTube metadata/title and relevance were checked on 2026-12-08. This is not proof of current player availability or subscription-free access. The integrated browser could not play the video stream (codec and Googlevideo 403/aborted errors), so live playback and no-paid-subscription access remain unverified for all 17. No automated test opened an external URL.
+
+| Practice drill | Recommendation category | Video title | Instructor or organization | Video URL | Verification status |
+|---|---|---|---|---|---|
+| Three-Lane Tee Gate | Driving | Titleist Tips \| Driver Fairway Finder | Titleist | https://www.youtube.com/watch?v=0MzGzW29Dhg | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Alignment Stick Start Line | Driving; penalties | Improve Your Aim with these Alignment Stick Drills \| Titleist Tips | Titleist | https://www.youtube.com/watch?v=Q8Y44h_MKx0 | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Clubface Start-Line Gate | Driving | FIX YOUR SLICE (FOREVER)- START WITH THE CLUBFACE | Rick Shiels Golf | https://www.youtube.com/watch?v=k_t6NJHEqXM | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Swing-Path Window | Driving | Fine Tune Your Golf Swing Shape with Alignment Sticks \| Titleist Tips | Titleist | https://www.youtube.com/watch?v=umKkps7yHuU | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Nine-Target Approach Practice | Approach | Hit Better Iron Shots with This Approach Strategy \| Titleist Tips | Titleist | https://www.youtube.com/watch?v=Dyzb7UrEE94 | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Iron Contact Line | Approach | Easy drill to strike your irons! | Rick Shiels Golf | https://www.youtube.com/watch?v=1KD3_cfS90w | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Carry-Distance Ladder | Approach | Dial in Your Wedge Distances with Mark Blackburn \| Titleist Tips | Titleist | https://www.youtube.com/watch?v=axtlmsy9K-A | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Club Selection and Carry Check | Approach | The Truth About the APPROACH Shot that Nobody Tells You | Golf Sidekick | https://www.youtube.com/watch?v=sJ6t1C6V3Ao | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Lag-Putt Distance Ladder | Putting | How to Control Distance on Long Putts with Brad Faxon \| Golf Tips \| Titleist | Titleist | https://www.youtube.com/watch?v=PckDowDswJU | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Short-Putt Gate | Putting | GOLF: Putting Gate Drill | Eric Cogorno Golf | https://www.youtube.com/watch?v=k9nN-FTM6eA | Metadata/relevance checked; playback and free access unverified; exact drill demonstration |
+| Chip Landing Circle | Short game | How To Hit a High, Soft Landing Chip Shot (Easy Feel-Based Method) | Meandmygolf | https://www.youtube.com/watch?v=RozqP_Vd8FQ | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Pitching Distance Ladder | Short game | Short Pitch Shot Technique: The Cradle Drill Explained \| Titleist | Titleist | https://www.youtube.com/watch?v=at50JpJXSKk | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Up-and-Down Challenge | Short game | Master the Up and Down with this Drill from Cameron McCormick \| Titleist Tips | Titleist | https://www.youtube.com/watch?v=Yot-hnqhDfM | Metadata/relevance checked; playback and free access unverified; exact drill demonstration |
+| Bunker Entry-Line Drill | Bunker play | Dial In Your Bunker Strike | Meandmygolf | https://www.youtube.com/watch?v=HaSA3IvRN34 | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Bunker Landing-Zone Ladder | Bunker play | How to Control Bunker Shot Distance \| Titleist Tips | Titleist | https://www.youtube.com/watch?v=4hHgAtBDiZo | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Safe-Target Dispersion Corridor | Penalties | When You Absolutely Need To Drive Your Golf Ball in the Fairway \| Titleist Tips | Titleist | https://www.youtube.com/watch?v=aYCa1vO_i4k | Metadata/relevance checked; playback and free access unverified; related instruction |
+| Two-Target Decision Routine | Approach; penalties | Golf Course Management Strategy with Michael Breed \| Titleist Tips | Titleist | https://www.youtube.com/watch?v=eIxgLuKybVo | Metadata/relevance checked; playback and free access unverified; related instruction |
+
+### Coverage totals and validation
+
+- Total practice drills: **17**.
+- Drills with complete direct-URL/video metadata and a button rendered by the automated card test: **17/17 (100%)**.
+- Drills whose public playback and no-paid-subscription status have been verified: **0/17 (0%)**; **17** still require a human playback/access check. Accordingly, verified accessible-video coverage is not yet complete.
+
+| Test name | Expected result | Actual result | Status | Issues identified |
+|---|---|---|---|---|
+| `test_every_library_drill_has_complete_supported_video_metadata` | Every one of the 17 drills has nonempty URL, title, instructor, metadata-check date, supported match type, and direct HTTPS YouTube watch URL. | Passed; checked all 17 library entries. | PASS — automated | Confirms metadata and URL format, not public playback or free access. |
+| `test_every_drill_card_renders_and_opens_its_video_button` | Every library item, including drills not currently recommended, renders **Watch Practice Video** and calls the browser opener with its own URL. | Passed; rendered all 17 cards and invoked each callback with the browser opener mocked. | PASS — automated | Does not confirm visual appearance or an installed browser launching successfully. |
+| `test_invalid_urls_and_browser_failures_are_reported` | Invalid URLs are rejected and browser-launch failures are surfaced. | Passed with mocked browser calls and message dialog. | PASS — automated | Does not test live network playback. |
+| Complete automated unittest suite | Existing functionality and new video coverage pass. | `python3 -m unittest discover -s tests -v`: 93 tests ran; all passed. | PASS — automated | No external video URLs are opened during tests. |
+| Python compilation and Pylance syntax checks | Python files compile and changed Python sources contain no syntax errors. | `python3 -m compileall -q .` passed; Pylance reported no syntax errors in `calculations/drills.py`, `screens/improvement_coach.py`, or `tests/test_recommendations.py`. | PASS — automated | Syntax checks do not prove player availability. |
+| `git diff --check` | No whitespace errors occur in the patch. | Completed successfully. | PASS — automated | None observed. |
+| Live button click, browser launch, playback and free-access checks | Each video opens and plays in a public browser without paid access. | Not completed; the integrated browser could not play the stream. | NOT VERIFIED — human check required | Confirm all 17 links manually, or replace any inaccessible/restricted video with a verified alternative. |

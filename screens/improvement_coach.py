@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import re
+import webbrowser
+from tkinter import messagebox
+from urllib.parse import parse_qs, urlsplit
+
 import customtkinter as ctk
 
 from calculations.recommendations import generate_recommendations
@@ -15,6 +20,35 @@ HANDEDNESS_OPTIONS = {
     "Right-handed": "right",
     "Left-handed": "left",
 }
+
+_YOUTUBE_VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
+_VIDEO_MATCH_LABELS = {
+    "demonstration": "Exact drill demonstration",
+    "related_instruction": "Related instruction",
+}
+
+
+def _is_supported_video_url(url: str) -> bool:
+    parsed = urlsplit(url)
+    video_ids = parse_qs(parsed.query).get("v", [])
+    return (
+        parsed.scheme == "https"
+        and parsed.netloc == "www.youtube.com"
+        and parsed.path == "/watch"
+        and len(video_ids) == 1
+        and _YOUTUBE_VIDEO_ID.fullmatch(video_ids[0]) is not None
+    )
+
+
+def _open_verified_video(url: str) -> None:
+    if not _is_supported_video_url(url):
+        raise ValueError("Only verified YouTube watch links can be opened.")
+    try:
+        opened = webbrowser.open_new_tab(url)
+    except (OSError, webbrowser.Error) as exc:
+        raise OSError(f"Could not open the instruction video: {exc}") from exc
+    if not opened:
+        raise OSError("No browser was available to open the instruction video.")
 
 
 class ImprovementCoachScreen(ctk.CTkFrame):
@@ -445,3 +479,44 @@ class ImprovementCoachScreen(ctk.CTkFrame):
             text_color=COLORS["forest"],
             font=font(FONT_SIZES["caption"], "bold"),
         ).pack(fill="x", padx=SPACE["md"], pady=(2, SPACE["md"]))
+        if (
+            drill.get("video_url")
+            and drill.get("video_title")
+            and drill.get("video_instructor")
+            and drill.get("video_metadata_checked_on")
+            and drill.get("video_match_type") in _VIDEO_MATCH_LABELS
+            and _is_supported_video_url(drill["video_url"])
+        ):
+            ctk.CTkLabel(
+                drill_frame,
+                text=(
+                    f"{_VIDEO_MATCH_LABELS[drill['video_match_type']]}: "
+                    f"{drill['video_title']} "
+                    f"({drill['video_instructor']})"
+                ),
+                anchor="w",
+                justify="left",
+                wraplength=720,
+                text_color=COLORS["charcoal"],
+                font=font(FONT_SIZES["caption"]),
+            ).pack(fill="x", padx=SPACE["md"], pady=(0, SPACE["xs"]))
+            ctk.CTkButton(
+                drill_frame,
+                text="Watch Practice Video",
+                command=lambda url=drill["video_url"]: self._launch_drill_video(url),
+                fg_color=COLORS["forest"],
+                hover_color=COLORS["fairway"],
+                text_color=COLORS["white"],
+                corner_radius=CORNER_RADIUS["control"],
+                font=font(FONT_SIZES["caption"], "bold"),
+            ).pack(anchor="w", padx=SPACE["md"], pady=(0, SPACE["md"]))
+
+    def _launch_drill_video(self, url: str) -> None:
+        try:
+            _open_verified_video(url)
+        except (ValueError, OSError, webbrowser.Error) as exc:
+            messagebox.showerror(
+                "Could not open video",
+                str(exc),
+                parent=self.winfo_toplevel(),
+            )
