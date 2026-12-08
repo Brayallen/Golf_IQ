@@ -159,3 +159,165 @@
 
 **Summary of response:** Merged one teammate commit from Doug. His prompt log records requests to implement statistical calculations and the Dashboard, but notes that the app, database functions, and calculation module were still unavailable; no application code or specification changed.
 **Files changed:** prompt-logs/dougjjenkins.md, prompt-logs/Brayallen.md
+
+## 2026-12-07 17:34 (local time)
+**Prompt:**
+> I am Brayden Allen, a member of the GolfIQ development team.
+>
+> Before making any changes, read AGENTS.md, spec.md, all three team members' individual prompt logs, and the existing repository files. Check the working tree, pull the latest changes from GitHub safely, and review the commit history.
+>
+> Perform a comprehensive implementation audit of Robert Coffie's and Doug Jenkins's assigned development tasks. Determine whether each of their three development prompts has actually been implemented, validated, committed, and pushed.
+>
+> Do not assume that a feature is complete simply because a prompt appears in a prompt log or a commit message claims it is complete. Inspect the actual source code and run the applicable validation tests.
+>
+> ## Robert Coffie — Prompt 1: Application Foundation and Database
+> Verify:
+>
+> - Python and CustomTkinter application structure.
+> - Functional main application and navigation between all five screens.
+> - SQLite database structure for rounds, penalties, and club distances.
+> - Reusable database functions for saving, retrieving, updating, and deleting records.
+> - Proper handling of missing values and recorded zeros.
+> - Stable record IDs, foreign keys, database constraints, and atomic transactions.
+> - Documented database functions and interfaces.
+> - Complete requirements.txt file.
+>
+> ## Robert Coffie — Prompt 2: Round Entry
+> Verify:
+>
+> - Functional Enter New Round screen.
+> - All required and optional input fields specified in spec.md.
+> - Putting, driving, approach, short-game, and penalty statistics.
+> - Required-field validation.
+> - Numeric and logical-bound validation.
+> - Paired-field validation.
+> - Proper handling of missing values and recorded zeros.
+> - Successful integration with the SQLite database.
+> - Clear validation messages for invalid inputs.
+> - Successful saving of valid 9-hole and 18-hole rounds.
+>
+> ## Robert Coffie — Prompt 3: Round Management and Persistence
+> Verify:
+>
+> - Viewing previously saved rounds.
+> - Editing existing rounds.
+> - Deleting rounds with confirmation.
+> - Stable round IDs.
+> - Prevention of duplicate or partially saved records.
+> - Recalculation of statistics after editing or deleting rounds.
+> - Data persistence across application sessions.
+> - Safe database backup functionality.
+> - Graceful handling of missing or corrupted database files.
+>
+> ## Doug Jenkins — Prompt 1: Statistical Calculations
+> Verify:
+>
+> - Functional calculations/statistics.py module or its equivalent.
+> - Average scores separated by round length.
+> - Average score per hole.
+> - 18-hole-equivalent scores.
+> - Average putts separated by round length.
+> - Putts per hole.
+> - Fairway accuracy.
+> - Greens-in-regulation percentage.
+> - Three-putt percentage.
+> - Weighted average driving distance.
+> - Up-and-down percentage.
+> - Sand save percentage.
+> - Penalties per round, per hole, and per 18-hole equivalent.
+> - Historical trend calculations.
+> - Correct handling of missing values and zero denominators.
+> - Accurate contributing sample sizes.
+> - Full numerical precision before display rounding.
+> - Reusable calculation functions compatible with the Improvement Coach.
+> - Automated tests verifying calculation accuracy.
+>
+> ## Doug Jenkins — Prompt 2: Dashboard
+> Verify:
+>
+> - Functional Home/Dashboard screen.
+> - Separate 9-hole and 18-hole score averages.
+> - Normalized 18-hole-equivalent scores.
+> - Putting statistics.
+> - Driving distance and accuracy.
+> - Greens-in-regulation statistics.
+> - Penalty statistics.
+> - Short-game performance.
+> - Recent rounds.
+> - Integration with Brayden's recommendation module, if available.
+> - Correct units, precision, and sample sizes.
+> - Appropriate empty states and unavailable-data messages.
+> - Automatic refresh after rounds are saved, edited, or deleted.
+> - Reuse of existing statistical calculations rather than duplicated formulas.
+>
+> ## Doug Jenkins — Prompt 3: Performance Analysis
+> Verify:
+>
+> - Functional Performance Analysis screen.
+> - Score progression charts.
+> - Putting performance charts.
+> - Driving distance and accuracy charts.
+> - Greens-in-regulation performance.
+> - Club distance comparisons.
+> - Penalty and short-game performance.
+> - Historical round comparisons.
+> - Recent versus previous performance trends.
+> - Correct non-overlapping trend windows and minimum observation requirements.
+> - Appropriate chart labels, units, and scales.
+> - Correct handling of missing and insufficient data.
+> - Integration with the recommendation module where applicable.
+> - Automatic updates when saved rounds change.
+>
+> ## Validation Requirements
+> Run all applicable automated tests and independently verify the relevant calculations using the known numerical examples in Section 9 of spec.md.
+>
+> Perform applicable positive, negative, persistence, and break tests using a temporary test database or isolated test environment. Do not modify or delete existing user data.
+>
+> Clearly distinguish between tests that were actually performed and tests that still require manual verification.
+>
+> ## GitHub and Teamwork Verification
+> Review the Git commit history and individual prompt logs to verify:
+>
+> - Robert has made individual commits throughout development.
+> - Doug has made individual commits throughout development.
+> - Each teammate's prompt log documents their development process.
+> - Their implemented features are committed and pushed to the shared repository.
+> - No unfinished local changes are being mistaken for completed work.
+> - Their features integrate correctly with the rest of the application.
+>
+> ## Required Audit Report
+> Provide a detailed report containing:
+>
+> 1. A summary table showing all six development prompts and their completion status.
+> 2. A requirement-by-requirement breakdown for each prompt.
+> 3. Relevant source files and functions supporting each completion claim.
+> 4. Expected and actual validation results.
+> 5. Passed, failed, and unperformed tests.
+> 6. Missing, incomplete, or incorrectly implemented features.
+> 7. Relevant Git commits and their authors.
+> 8. Any integration issues affecting my Club Distances or Improvement Coach features.
+> 9. A prioritized list of remaining tasks, organized by responsible team member.
+> 10. Whether the team is ready to proceed to final integration and validation.
+> Use the following implementation statuses:
+>
+> - COMPLETE: Implemented and verified through applicable validation.
+> - PARTIAL: Implemented but incomplete or not fully validated.
+> - MISSING: No functional implementation exists.
+> - BLOCKED: Cannot be completed or verified because a dependency is unavailable.
+> Do not mark a prompt COMPLETE unless its applicable requirements have been implemented and verified.
+>
+> Do not implement missing features, fix bugs, rewrite application code, or modify another teammate's files during this audit.
+>
+> Record this audit prompt in my individual prompt log. Present the complete audit results and wait for my approval before making further changes or committing and pushing.
+
+**Summary of response:** Audited all tracked files, team logs, the shared commit history, and the current GitHub branch. Found no application source or automated tests, so all six implementation prompts are MISSING and their runtime validation is unperformed; no application files were changed.
+**Files changed:** prompt-logs/Brayallen.md
+
+## 2026-12-07 17:45 (local time)
+**Prompt:**
+> I approve the audit findings and the changes to my individual prompt log. Commit and push only my updated Brayallen.md prompt log. Leave the existing untracked .DS_Store untouched.
+>
+> Do not implement application code yet. I will coordinate with Robert to ensure his application foundation and database implementation are available on the shared main branch before resuming my development tasks.
+
+**Summary of response:** Pulled the latest GitHub updates, including Robert’s application and database foundation, then appended this prompt. I will stage and push only this individual log entry; I will not implement or modify application code or include .DS_Store.
+**Files changed:** prompt-logs/Brayallen.md
