@@ -158,6 +158,7 @@ class ClubDistanceNavigationTests(unittest.TestCase):
             current_screen=None,
             content=content,
             database=shared_database,
+            nav_buttons={},
         )
         with (
             patch("app.ClubDistancesScreen", FakeClubDistancesScreen),

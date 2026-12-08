@@ -383,6 +383,7 @@ class RecommendationRuleTests(unittest.TestCase):
             current_screen=None,
             content=content,
             database=shared_database,
+            nav_buttons={},
         )
         with (
             patch("app.ImprovementCoachScreen", FakeCoachScreen),

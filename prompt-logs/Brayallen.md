@@ -888,3 +888,139 @@
 
 **Summary of response:** Inspected the in-progress tree, ran the full suite, corrected the Coach test fixtures exposed by the new handedness preference, and completed the remaining expansion and migration coverage. Final full-suite, compilation, Pylance call-site compatibility, and isolated historical-data checks are reported with the review summary.
 **Files changed:** tests/test_recommendations.py, tests/test_database.py, tests/test_enter_round.py, calculations/recommendations.py, calculations/statistics.py, screens/improvement_coach.py, spec.md, prompt-logs/Brayallen.md
+
+## 2026-12-07 19:13 (local time)
+**Prompt:**
+> want to improve the overall visual design and user experience of GolfIQ without changing its existing functionality, statistical calculations, database structure, recommendation logic, personalized practice drills, or validation requirements.
+>
+> Read AGENTS.md, spec.md, and the existing application source code. Safely pull the latest changes and inspect the current application before making modifications.
+>
+> Redesign the application to have a modern, sophisticated, golf-inspired aesthetic. The application should feel like a premium golf performance analytics platform rather than a generic desktop data-entry application.
+>
+> ### 1. Visual Identity
+> Use the following consistent color palette throughout the application:
+>
+> - Deep forest green: #193D32
+> - Fairway green: #48785B
+> - Champagne gold: #C4AD78
+> - Warm ivory: #F7F6F0
+> - Soft sage: #E5EBE2
+> - Charcoal: #26332D
+> - White: #FFFFFF
+> Use forest green as the primary brand color, ivory for the main background, white for statistical cards, sage for secondary backgrounds, and champagne gold for subtle accents.
+>
+> Avoid excessive golf graphics, bright neon greens, gradients, or distracting decorations. The design should be clean, classy, professional, and inspired by an upscale golf clubhouse.
+>
+> ### 2. Global Application Layout
+>
+> - Create a consistent visual theme across all five application screens.
+> - Redesign the sidebar using a deep forest green background, clean navigation labels, and a distinct active-page indicator.
+> - Give the GolfIQ branding a more polished appearance, with a subtle golf-related icon if practical.
+> - Establish consistent typography, heading sizes, spacing, padding, and rounded corners.
+> - Use clear visual hierarchy to distinguish page titles, section headings, primary statistics, supporting information, and secondary actions.
+> - Ensure the application remains responsive when the desktop window is resized.
+> - Maintain readable text contrast and accessible controls.
+> - Prevent text, buttons, and input fields from being clipped or overlapping.
+> - Make the application feel cohesive rather than having five independently designed screens.
+>
+> ### 3. Home / Dashboard
+>
+> - Replace dense blocks of statistics with organized KPI cards.
+> - Make important numerical values larger and more prominent.
+> - Display units and contributing sample sizes beneath each metric.
+> - Group related statistics into Putting, Driving, Approach, Short Game, and Penalties.
+> - Create a visually organized recent-rounds section.
+> - Present improvement recommendations in clean, easy-to-read cards.
+> - Avoid overwhelming users with too much information at once.
+> - Prioritize the most useful overall performance metrics at the top of the screen.
+>
+> ### 4. Enter New Round
+>
+> - Organize input fields into visually distinct sections.
+> - Replace unnecessarily long, full-width input fields with appropriately sized controls.
+> - Use a two-column layout where practical, while supporting smaller window sizes.
+> - Clearly distinguish required fields from optional fields.
+> - Include concise helper text for potentially confusing fields, such as measured drives and fairway opportunities.
+> - Organize the new directional miss and ball-flight fields within their corresponding performance categories.
+> - Make validation messages easy to identify and understand.
+> - Make the Save Round button prominent and consistently styled.
+> - Improve the appearance of Round History, editing, and deletion controls.
+> - Make entering a round feel intuitive and efficient.
+>
+> ### 5. Club Distances
+>
+> - Organize clubs into logical groups, including woods, irons, and wedges.
+> - Present average and longest distance inputs in a clean, aligned table or card layout.
+> - Improve the club-distance comparison chart using the application color palette.
+> - Clearly display distances in yards.
+> - Preserve the distinction between unavailable values and recorded zeros.
+> - Make save and update actions easy to identify.
+> - Ensure the club distance comparison is visually easy to interpret.
+>
+> ### 6. Performance Analysis
+> The current Performance Analysis screen displays a long list of statistics followed by charts. Redesign it to make the information substantially easier to digest.
+>
+> - Display important metrics in a responsive grid of KPI cards.
+> - Group remaining statistics into logical performance categories.
+> - Use horizontal progress bars for percentage-based metrics where appropriate.
+> - Retain all required statistics, units, and contributing sample sizes.
+> - Replace dark chart backgrounds with clean, light backgrounds consistent with the application theme.
+> - Use forest green, fairway green, and muted gold for chart elements.
+> - Improve chart labels, axis readability, spacing, and legends.
+> - Handle single-point datasets and identical values without misleading or duplicated axis labels.
+> - Preserve appropriate empty states and insufficient-data messages.
+> - Organize charts into a responsive grid.
+> - Present directional miss patterns visually where appropriate, while preserving accurate sample sizes and missing-data behavior.
+> - Make historical trends and performance comparisons easy to interpret.
+>
+> ### 7. Improvement Coach
+>
+> - Display each improvement recommendation in a visually distinct card.
+> - Clearly communicate the performance category, current metric, recommendation threshold, contributing sample size, and identified performance pattern.
+> - Preserve the newly implemented personalized golf drill library and data-driven drill selection.
+> - Organize each recommendation into clearly identifiable sections for performance findings, potential contributing factors, recommended drills, and practice goals.
+> - Make drill names prominent and instructions easy to follow.
+> - Visually distinguish equipment requirements, suggested repetitions, and measurable practice objectives.
+> - Present directional miss patterns using simple charts or progress bars where appropriate.
+> - Make the golfer handedness preference easy to locate and update.
+> - Use restrained color accents to communicate areas needing attention.
+> - Clearly distinguish insufficient data from performance that does not trigger a recommendation.
+> - Do not introduce unsupported performance rankings or definitive swing diagnoses.
+> - Avoid long, uninterrupted blocks of text.
+> The Improvement Coach should feel like a personalized golf training plan rather than a statistical report.
+>
+> ### 8. Technical Requirements
+>
+> - Continue using the existing Python and CustomTkinter architecture.
+> - Centralize reusable colors, typography, spacing, and component styles where practical.
+> - Preserve all existing database functions, statistical calculations, recommendation logic, personalized drills, and validation behavior.
+> - Preserve the recently implemented SQLite migration and all historical user data.
+> - Do not remove any functionality required by spec.md.
+> - Do not replace the existing application with a new framework.
+> - Do not add unnecessary external dependencies.
+> - Coordinate changes to shared files and avoid overwriting teammate contributions.
+> - Keep the code maintainable and reusable.
+> - Do not hardcode sample statistics or recommendations into the interface.
+> - Treat this as a visual redesign and usability improvement, not a functional rewrite.
+>
+> ### 9. Validation
+> After implementing the visual improvements:
+>
+> - Run the full existing automated test suite.
+> - Preserve all existing test coverage and assertions.
+> - Verify Python compilation and check for code diagnostics.
+> - Confirm that all five screens remain functional.
+> - Verify that navigation, saving, editing, deleting, statistics, personalized recommendations, and persistence continue to work.
+> - Verify that the new directional miss fields and golfer preferences remain functional.
+> - Check the layout at different window sizes.
+> - Check scrolling behavior, text readability, chart rendering, and button accessibility.
+> - Identify any visual or interactive checks that require manual testing.
+> - Do not claim that manual GUI validation was performed unless it actually was.
+> Record this prompt and the implementation results in my individual prompt log.
+>
+> Provide a summary of all modified files, visual improvements, validation results, and remaining issues.
+>
+> Present the changes for my review before committing and pushing to GitHub.
+
+**Summary of response:** Continued the existing redesign, applied shared clubhouse styling to all five screens, and updated the round form, club-distance groups, analysis cards/charts, and Coach cards without changing calculation or persistence logic. The full suite passed (70 tests), compilation and diff checks passed, and Pylance reported one existing warning outside the changed files; manual GUI inspection was unavailable because only an inaccessible VS Code window was exposed.
+**Files changed:** app.py, screens/theme.py, screens/dashboard.py, screens/dashboard_data.py, screens/enter_round.py, screens/club_distances.py, screens/performance_analysis.py, screens/improvement_coach.py, tests/test_club_distances.py, tests/test_recommendations.py, prompt-logs/Brayallen.md

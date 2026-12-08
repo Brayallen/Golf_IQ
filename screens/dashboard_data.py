@@ -37,6 +37,7 @@ def build_dashboard_view(rounds: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "is_empty": not records,
         "metrics": stats["metrics"],
         "trends": stats["trends"],
+        "directional_patterns": stats["directional_patterns"],
         "recommendations": generate_recommendations(stats),
         # Database.list_rounds() already orders newest-first.
         "recent_rounds": records[:5],
