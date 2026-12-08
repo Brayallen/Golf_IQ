@@ -3,6 +3,7 @@
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from calculations.recommendations import generate_recommendations
 from calculations.statistics import calculate_statistics
 
 
@@ -36,6 +37,7 @@ def build_dashboard_view(rounds: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "is_empty": not records,
         "metrics": stats["metrics"],
         "trends": stats["trends"],
+        "recommendations": generate_recommendations(stats),
         # Database.list_rounds() already orders newest-first.
         "recent_rounds": records[:5],
         "round_count": len(records),

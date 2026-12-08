@@ -14,6 +14,13 @@ class DashboardDataTests(unittest.TestCase):
         self.assertTrue(view["is_empty"])
         self.assertEqual(view["round_count"], 0)
         self.assertEqual(view["recent_rounds"], [])
+        self.assertFalse(view["recommendations"]["has_recommendations"])
+        self.assertTrue(
+            all(
+                item["message"] == "Not enough data yet"
+                for item in view["recommendations"]["evaluations"].values()
+            )
+        )
         self.assertEqual(format_metric({"value": None, "unit": "yd"}), "N/A")
 
     def test_formatting_units_precision_counts_and_sample_labels(self):

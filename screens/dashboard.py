@@ -81,7 +81,7 @@ class DashboardScreen(ctk.CTkFrame):
                 wraplength=700,
                 font=ctk.CTkFont(size=16),
             ).grid(row=0, column=0, sticky="ew", padx=12, pady=24)
-            self._recommendation_panel(1, columns=1)
+            self._recommendation_panel(1, view["recommendations"], columns=1)
             return
 
         for column in (0, 1):
@@ -97,7 +97,11 @@ class DashboardScreen(ctk.CTkFrame):
 
         recent_row = (len(self.METRIC_CARDS) + 1) // 2
         self._recent_rounds(view["recent_rounds"], recent_row)
-        self._recommendation_panel(recent_row + 1, columns=2)
+        self._recommendation_panel(
+            recent_row + 1,
+            view["recommendations"],
+            columns=2,
+        )
 
     @staticmethod
     def _metric_row(parent, label: str, metric: dict[str, Any], *, count: bool = False) -> None:
@@ -131,7 +135,13 @@ class DashboardScreen(ctk.CTkFrame):
             )
             ctk.CTkLabel(card, text=line, anchor="w").pack(fill="x", padx=16, pady=4)
 
-    def _recommendation_panel(self, grid_row: int, *, columns: int) -> None:
+    def _recommendation_panel(
+        self,
+        grid_row: int,
+        recommendations: dict[str, Any],
+        *,
+        columns: int,
+    ) -> None:
         card = ctk.CTkFrame(self.content, corner_radius=12)
         card.grid(row=grid_row, column=0, columnspan=columns, sticky="ew", padx=7, pady=7)
         ctk.CTkLabel(
@@ -139,10 +149,37 @@ class DashboardScreen(ctk.CTkFrame):
             text="Improvement recommendations",
             font=ctk.CTkFont(size=17, weight="bold"),
         ).pack(anchor="w", padx=14, pady=(12, 4))
-        ctk.CTkLabel(
-            card,
-            text="Recommendations will appear here when the Improvement Coach module is available.",
-            anchor="w",
-            justify="left",
-            wraplength=700,
-        ).pack(anchor="w", padx=14, pady=(0, 12))
+        triggered = recommendations["recommendations"]
+        if not triggered:
+            evaluations = recommendations["evaluations"].values()
+            message = (
+                "Not enough data yet for some recommendation thresholds."
+                if any(
+                    item["recommendation_status"] == "insufficient_data"
+                    for item in evaluations
+                )
+                else "No recommendations triggered by the recorded metrics."
+            )
+            ctk.CTkLabel(
+                card,
+                text=message,
+                anchor="w",
+                justify="left",
+                wraplength=700,
+            ).pack(anchor="w", padx=14, pady=(0, 12))
+            return
+
+        for item in triggered:
+            text = (
+                f"{item['label']}: {item['value_display']} "
+                f"(threshold {item['threshold_display']}; sample "
+                f"{item['sample_size']:,} {item['sample_unit']}). "
+                f"{item['practice_recommendation']}"
+            )
+            ctk.CTkLabel(
+                card,
+                text=text,
+                anchor="w",
+                justify="left",
+                wraplength=700,
+            ).pack(anchor="w", padx=14, pady=(0, 8))

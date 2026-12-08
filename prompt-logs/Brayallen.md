@@ -351,3 +351,36 @@
 
 **Summary of response:** Pulled Doug’s Dashboard implementation, including its view-model helpers, calculations integration, refresh button, database injection, and tests. The pulled history also shows my Club Distances implementation was committed and pushed in an intervening Brayden-authored commit.
 **Files changed:** screens/dashboard.py, screens/dashboard_data.py, tests/test_dashboard_data.py, app.py, prompt-logs/dougjjenkins.md, prompt-logs/Brayallen.md
+
+## 2026-12-07 18:05 (local time)
+**Prompt:**
+> Read AGENTS.md, spec.md, and the relevant existing repository files. Pull the latest changes, check the
+> working tree, and record this prompt in my individual prompt log according to the repository instructions.
+> Review Doug’s statistical calculation functions and their returned values and sample sizes. Implement
+> calculations/recommendations.py using the exact initial rules in Section 4 of spec.md:
+> 1. Putting: More than 2.0 putts per hole after at least 3 rounds with recorded putting.
+> 2. Driving: Fairway accuracy below 40% after at least 20 eligible fairway opportunities.
+> 3. Approach: GIR below 25% after at least 20 recorded holes.
+> 4. Penalties: More than 1.0 penalty stroke per 18-hole equivalent after at least 3 rounds with recorded
+> penalties.
+> 5. Short game: Up-and-down percentage below 30% after at least 10 attempts.
+> 6. Bunker play: Sand save percentage below 20% after at least 10 bunker visits.
+> Make thresholds and minimum sample requirements configurable within the module. Return each
+> metric’s value, threshold, sample size, recommendation status, and applicable practice recommendation.
+> Return “Not enough data yet” when the minimum sample requirement is not satisfied. Do not generate
+> recommendations from missing values, rank unrelated metrics, create an unsupported impact score, or
+> label a metric a strength without a defined positive target.
+> Reuse Doug’s calculations. Generate practical practice recommendations for each triggered threshold.
+> Create automated tests for every threshold, equality, above/below values, sample sizes immediately
+> below and at the minimum, missing data, zero denominators, multiple recommendations, and no
+> recommendations.
+> Explain the logic and function interfaces so I can explain the code during the presentation.
+> Run the applicable validation tests from Section 9. Report expected and actual results, failures, and
+> remaining issues. Explain the implemented code and show me the changes for review before committing
+> and pushing.
+
+**Summary of response:** Pulled the latest changes; no new updates were available. Reviewed Doug’s statistics interface and implemented configurable recommendation rules with sample gating, practice guidance, and automated boundary/edge-case tests. The implementation is presented for review and remains uncommitted pending approval.
+**Files changed:** calculations/recommendations.py, tests/test_recommendations.py, prompt-logs/Brayallen.md
+
+**Supplement to the preceding implementation entry:** Also connected the recommendation results to the Improvement Coach and Dashboard, injected the shared database into the Coach, and added Dashboard empty-state coverage. Final validation completed with all 48 unit tests passing, Python compilation and `git diff --check` passing, and no Pylance diagnostics in the checked application files.
+**Additional files changed:** app.py, calculations/__init__.py, screens/dashboard.py, screens/dashboard_data.py, screens/improvement_coach.py, tests/test_dashboard_data.py
