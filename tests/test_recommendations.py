@@ -12,6 +12,7 @@ from calculations.recommendations import (
 )
 from calculations.statistics import calculate_statistics
 from database import Database
+from screens.improvement_coach import ImprovementCoachScreen
 
 
 def statistics_with(rule_id, value, sample_size):
@@ -220,6 +221,60 @@ class RecommendationRuleTests(unittest.TestCase):
 
 
 class RecommendationCalculationIntegrationTests(unittest.TestCase):
+    def test_coach_refresh_tracks_round_save_edit_and_delete(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with Database(Path(temp_dir) / "coach-refresh.db") as database:
+                round_ids = [
+                    database.save_round(valid_round(number, total_putts=40))
+                    for number in range(1, 4)
+                ]
+                coach = SimpleNamespace(
+                    content=SimpleNamespace(winfo_children=lambda: []),
+                    database=database,
+                    evaluations=[],
+                )
+                coach._evaluation_card = coach.evaluations.append
+
+                def refresh_putting_evaluation():
+                    coach.evaluations.clear()
+                    ImprovementCoachScreen.refresh(coach)
+                    return next(
+                        item
+                        for item in coach.evaluations
+                        if item["metric_key"] == "putts_per_hole"
+                    )
+
+                triggered = refresh_putting_evaluation()
+                self.assertAlmostEqual(triggered["value"], 120 / 54)
+                self.assertEqual(triggered["sample_size"], 3)
+                self.assertEqual(
+                    triggered["recommendation_status"],
+                    "recommendation",
+                )
+                self.assertIsNotNone(triggered["practice_recommendation"])
+
+                for number, round_id in enumerate(round_ids, start=1):
+                    database.update_round(
+                        round_id,
+                        valid_round(number, total_putts=36),
+                    )
+                not_triggered = refresh_putting_evaluation()
+                self.assertEqual(not_triggered["value"], 2.0)
+                self.assertEqual(
+                    not_triggered["recommendation_status"],
+                    "no_recommendation",
+                )
+                self.assertIsNone(not_triggered["practice_recommendation"])
+
+                self.assertTrue(database.delete_round(round_ids[0]))
+                insufficient = refresh_putting_evaluation()
+                self.assertEqual(insufficient["sample_size"], 2)
+                self.assertEqual(
+                    insufficient["recommendation_status"],
+                    "insufficient_data",
+                )
+                self.assertEqual(insufficient["message"], "Not enough data yet")
+
     def test_reuses_statistical_results_and_their_sample_sizes_from_database(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             with Database(Path(temp_dir) / "recommendations.db") as database:

@@ -414,3 +414,30 @@
 
 **Summary of response:** Fetched origin/main; no newer commits were available since the previous merge. Local main and origin/main remain aligned, so there are no new teammate changes to summarize.
 **Files changed:** prompt-logs/Brayallen.md
+
+## 2026-12-07 18:18 (local time)
+**Prompt:**
+> Read AGENTS.md, spec.md, and the relevant existing repository files. Pull the latest changes, check the
+> working tree, and record this prompt in my individual prompt log according to the repository instructions.
+> Using the existing recommendation module, statistical calculation functions, and database functions,
+> implement the Improvement Coach screen described in Sections 5 and 7 of spec.md.
+> For each applicable performance category, display the category, current calculated statistic,
+> recommendation threshold, contributing sample size, recommendation status, and personalized practice
+> recommendation when triggered.
+> Include putting, driving, approach shots, penalties, short game, and bunker play.
+> Clearly distinguish metrics that trigger a recommendation, metrics that do not, and metrics with
+> insufficient data.
+> Do not rank unrelated categories or imply a metric is a strength simply because it does not trigger a
+> recommendation.
+> Ensure recommendations update automatically when rounds are saved, edited, or deleted.
+> Create a clean and intuitive CustomTkinter interface matching the other screens.
+> Make the recommendation module available for Doug to display applicable recommendations on the
+> dashboard without duplicating logic.
+> Verify displayed recommendations match underlying calculations. Explain how the database, statistical
+> module, recommendation module, and interface work together.
+> Run the applicable validation tests from Section 9. Report expected and actual results, failures, and
+> remaining issues. Explain the implemented code and show me the changes for review before committing
+> and pushing.
+
+**Summary of response:** Confirmed the existing Coach already renders all six shared rule evaluations and reads fresh shared-database results when the app recreates the screen on navigation. Added regression coverage showing recommendation status and displayed values update after saving, editing, and deleting rounds; the full suite passed with 55 tests.
+**Files changed:** tests/test_recommendations.py, prompt-logs/Brayallen.md
