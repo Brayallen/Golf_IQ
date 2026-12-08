@@ -2,7 +2,7 @@
 
 GolfIQ is a local desktop application for recording golf rounds, reviewing performance statistics, maintaining a personal club-distance profile, and choosing practice recommendations. It is designed for beginner and intermediate recreational golfers who want to understand their game and choose useful practice areas.
 
-The application uses Python, CustomTkinter, and SQLite. Round data and the separate club-distance profile are stored locally; no account or cloud sync is required.
+The application uses Python, CustomTkinter, and SQLite. Round data and the separate club-distance profile are stored locally; no account or cloud sync is required. GolfIQ uses entered statistics and configurable thresholds; it does not provide official handicaps, live shot tracking, or swing diagnosis.
 
 ## Requirements and dependencies
 
@@ -10,9 +10,9 @@ The application uses Python, CustomTkinter, and SQLite. Round data and the separ
 - [CustomTkinter](https://pypi.org/project/customtkinter/) version 5.2 or later.
 - [Pillow](https://pypi.org/project/pillow/) version 10 or later for the Dashboard photograph.
 - SQLite is accessed through Python's standard-library `sqlite3` module.
-- [pytest](https://pypi.org/project/pytest/) is used to run the automated test suite; install it separately with `python -m pip install pytest`.
+- [pytest](https://pypi.org/project/pytest/) runs the automated test suite; install it separately with `python -m pip install pytest`.
 
-The Python package dependencies are listed in [`requirements.txt`](./requirements.txt).
+The application package dependencies are listed in [`requirements.txt`](./requirements.txt).
 
 ## Installation and startup
 
@@ -30,12 +30,12 @@ GolfIQ opens to the Dashboard. The application creates `golf_data.db` in the cur
 ## How to use GolfIQ
 
 1. Use the left navigation to open Dashboard, Enter New Round, Club Distances, Performance Analysis, or Improvement Coach.
-2. On **Enter New Round**, enter the round date as zero-padded `MM/DD/YY`, choose 9 or 18 holes, and enter the gross score. Other statistics are optional. Save the round; use **Round History** to edit or delete saved rounds or create a verified SQLite backup.
+2. On **Enter New Round**, enter the round date as zero-padded `MM/DD/YY`, choose 9 or 18 holes, and enter the gross score. Other statistics are optional. Save the round; use **Round History** to edit or delete saved rounds or create a SQLite backup.
 3. On **Club Distances**, enter an average and/or longest distance for each listed club. Distances are in yards (yd) and are stored separately from round history.
 4. On **Performance Analysis**, review metric-specific charts, historical comparisons, trends, and sample-aware recommendations.
 5. On **Improvement Coach**, review threshold-based, non-ranked practice areas. Handedness is optional and is used only to tailor possible driving factors; recommendation cards can be expanded independently or with **Expand All** and **Collapse All**.
 
-GolfIQ distinguishes blank values from recorded zero. It calculates summaries from saved records, shows unavailable ratios as N/A, and displays dates as `MM/DD/YY` while retaining ISO `YYYY-MM-DD` dates in SQLite.
+GolfIQ distinguishes blank values from recorded zero. It calculates summaries from saved records, shows unavailable ratios as N/A, and displays dates as `MM/DD/YY` while retaining ISO `YYYY-MM-DD` dates in SQLite. Two-digit years are interpreted as 2000–2099.
 
 ## Dashboard image and attribution
 
@@ -44,6 +44,12 @@ The Dashboard loads `assets/golf_header.jpg` relative to the application files a
 The bundled image is Ryan Schreiber's “Hole 12 - Golden Bell” photograph. The [Wikimedia Commons file page](https://commons.wikimedia.org/wiki/File:Hole_12_-_Golden_Bell_(17070604070).jpg) identifies Ryan Schreiber as the author, links the original [Flickr source](https://www.flickr.com/photos/ryanschreiber/17070604070/), and lists the image under [Creative Commons Attribution 2.0 Generic (CC BY 2.0)](https://creativecommons.org/licenses/by/2.0/). The Commons license record was checked on 2026-12-08; CC BY 2.0 permits sharing and adaptation with appropriate credit, a license link, and an indication of changes. GolfIQ applies a proportional crop at runtime. GolfIQ is not affiliated with Augusta National Golf Club or the Masters and does not use their official logos.
 
 The GolfIQ navigation wordmark is rendered as interface text; the repository contains no separate `logo.png`.
+
+## External resources
+
+- [Python](https://www.python.org/) and [CustomTkinter](https://customtkinter.tomschimansky.com/) provide the application runtime and desktop interface.
+- [SQLite](https://www.sqlite.org/) provides local database storage.
+- The Dashboard photograph's author, source, and license are recorded above. GolfIQ does not use an external golf statistics dataset; calculations use values entered by the user.
 
 ## Screenshots
 
@@ -57,12 +63,12 @@ The summaries below are based on authored repository commits and individual prom
 - **Robert Coffie:** Round entry, SQLite persistence and validation, CRUD/migration work, and related tests (commits include `4b9ad4b` and `b84ddfd`).
 - **Brayden Allen:** Club Distances, Improvement Coach/recommendations/drills, shared layout/theme integration, and Dashboard hero/date/chart/scrolling improvements (commits include `a74aeaa`, `9a310fd`, and `251cb47`).
 
-## Validation
+## Scrolling and validation
 
-Run the automated test suite from the repository root:
+The five screens support mouse-wheel or trackpad scrolling over active scrollable content while retaining manual scrollbars. Historical line charts use padded axes, labeled ticks, subtle gridlines, and date labels that adapt to available width. Run the automated suite from the repository root:
 
 ```sh
 python -m pytest -q
 ```
 
-See [`validation-report.md`](./validation-report.md) for the Section 9 test matrix, automated results, and remaining manual verification items.
+See [`validation-report.md`](./validation-report.md) for the Section 9 test matrix, automated results, and remaining manual verification items. Application records are stored locally; use the in-app database backup action before moving or replacing the database.
