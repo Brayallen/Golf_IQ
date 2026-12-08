@@ -1626,3 +1626,272 @@
 
 **Summary of response:** Added direct instructional-video metadata to all 17 practice drills, distinguished exact demonstrations from related instruction, changed the Coach action to **Watch Practice Video**, and added regression coverage that renders and invokes each drill's button. The complete 93-test suite, compilation, Pylance syntax checks, and `git diff --check` passed; YouTube metadata and relevance were checked, but playback and subscription-free access could not be verified because the integrated browser could not play the streams, so all 17 require human access confirmation. No commit or push was made.
 **Files changed:** README.md, calculations/drills.py, screens/improvement_coach.py, spec.md, tests/test_recommendations.py, validation-report.md, prompt-logs/Brayallen.md
+
+## 2026-12-08 14:27 (local time)
+**Prompt:**
+> n addition to the instructional practice video functionality, I want to introduce a new feature called **Next Round Focus**.
+>
+> The purpose of this feature is to provide golfers with three personalized, actionable priorities to focus on during their next round of golf, based on their recorded performance data, statistical trends, and existing Improvement Coach recommendations.
+>
+> ## 1. Feature objective
+> Distinguish between two types of improvement guidance:
+>
+> - **Practice Drills:** Exercises golfers can perform between rounds to improve their skills.
+> - **Next Round Focus:** Simple, actionable strategies golfers can implement while playing their next round.
+> The Next Round Focus feature should emphasize course management, decision-making, realistic performance goals, and manageable adjustments rather than complicated swing mechanics.
+>
+> The golfer should be able to read the three focus points before a round and easily remember them while playing.
+>
+> ## 2. Data-driven focus point generation
+> Review the existing statistics, recommendations, directional miss analysis, club distance profiles, and trend calculations before implementing this feature.
+>
+> Generate up to three personalized focus points using existing validated performance data, including, where available:
+>
+> - Average putts per hole
+> - Three-or-more-putt hole percentage
+> - Fairway accuracy
+> - Directional driving misses
+> - Greens in regulation
+> - Directional approach misses
+> - Driving distance
+> - Club distance profiles
+> - Up-and-down success rate
+> - Sand save percentage
+> - Penalty strokes and penalty categories
+> - Recent performance trends
+> - Existing Improvement Coach recommendations
+> Reuse the existing statistical calculations and recommendation eligibility rules rather than creating duplicate calculation logic.
+>
+> Respect existing minimum sample requirements, missing-data handling, and directional miss validation.
+>
+> Never treat missing statistics as zero or generate personalized conclusions from insufficient data.
+>
+> ## 3. Prioritization logic
+> Select up to three distinct, meaningful opportunities for improvement.
+>
+> Prioritize focus points based on:
+>
+> - Severity relative to the existing recommendation threshold
+> - Reliability and quantity of supporting data
+> - Recent deterioration, when supported by valid trend calculations
+> - Consistency of observed performance patterns
+> - Practical relevance to the golfer's next round
+> Use a transparent, deterministic prioritization method.
+>
+> Do not directly compare raw statistics with incompatible units. If normalized threshold deviations are used, document the normalization and prioritization rules.
+>
+> Avoid claiming that a particular weakness costs the golfer a specific number of strokes unless supported by an appropriate validated calculation.
+>
+> Avoid selecting multiple focus points that address essentially the same weakness.
+>
+> For example, if putting is a significant weakness, combine relevant putting statistics into one meaningful focus point instead of generating three separate putting-related priorities.
+>
+> If fewer than three data-supported opportunities are available, display only those supported opportunities.
+>
+> If insufficient data exists, display a helpful message encouraging the golfer to record additional rounds.
+>
+> Do not fabricate weaknesses merely to fill all three positions.
+>
+> ## 4. Focus point structure
+> Each focus point should contain:
+>
+> - Priority number
+> - Concise, memorable title
+> - Relevant supporting statistics
+> - Brief explanation of why the focus point was selected
+> - Actionable on-course strategy
+> - Realistic, measurable next-round goal
+> - Supporting sample size, where applicable
+> Keep each focus point concise enough to review quickly before a round.
+>
+> Goals should be achievable improvement targets, not guarantees or arbitrary professional-level benchmarks.
+>
+> Where appropriate, base goals on the golfer's existing performance and make them incrementally more challenging as performance improves.
+>
+> Clearly distinguish goals for 9-hole and 18-hole rounds. Use percentages or per-hole targets where appropriate, and do not apply 18-hole count targets directly to 9-hole rounds.
+>
+> ## 5. Focus point examples
+> Use the following as conceptual examples. Actual focus points must be generated dynamically from the golfer's data.
+>
+> ### Putting
+> **Title:** Prioritize pace on the greens
+>
+> **Supporting data:** Elevated putts per hole and three-or-more-putt frequency.
+>
+> **Strategy:** On longer putts, focus on leaving a manageable second putt rather than attempting to hole every putt.
+>
+> **Goal:** Reduce three-putt frequency relative to the golfer's recorded baseline.
+>
+> ### Driving accuracy
+> **Title:** Prioritize fairways over distance
+>
+> **Supporting data:** Low fairway accuracy and a consistent directional miss.
+>
+> **Strategy:** Select a comfortable tee-shot club and a target that provides room for the golfer's typical miss.
+>
+> **Goal:** Improve the percentage of eligible fairways hit.
+>
+> ### Approach accuracy
+> **Title:** Take enough club
+>
+> **Supporting data:** Low greens-in-regulation percentage and predominantly short approach misses.
+>
+> **Strategy:** Account for typical shot distance, course conditions, and hazards. Favor the center of the green when appropriate.
+>
+> **Goal:** Improve greens-in-regulation percentage.
+>
+> Do not assume recorded club distances represent carry distance unless the existing data explicitly distinguishes carry from total distance.
+>
+> ### Short game
+> **Title:** Give yourself a makeable putt
+>
+> **Supporting data:** Low up-and-down success rate.
+>
+> **Strategy:** Favor a reliable short-game shot that gets the ball safely onto the green.
+>
+> **Goal:** Improve up-and-down success relative to the recorded baseline.
+>
+> ### Penalty reduction
+> **Title:** Keep the ball in play
+>
+> **Supporting data:** Elevated penalty strokes and recorded penalty categories.
+>
+> **Strategy:** Choose conservative targets and clubs when hazards or out-of-bounds areas are in play.
+>
+> **Goal:** Reduce penalty strokes relative to the recorded baseline.
+>
+> ### Bunker play
+> **Title:** Get safely onto the green
+>
+> **Supporting data:** Low sand save percentage.
+>
+> **Strategy:** Prioritize a safe bunker exit and a manageable next shot rather than attempting an unnecessarily difficult recovery.
+>
+> **Goal:** Improve sand save percentage relative to the recorded baseline.
+>
+> Do not claim to know bunker exit success rates unless those statistics are actually recorded.
+>
+> ## 6. Improvement Coach interface
+> Add a prominent Next Round Focus section near the top of the Improvement Coach, above the existing detailed recommendations and practice drills.
+>
+> Include:
+>
+> - Heading: Next Round Focus
+> - Subtitle: Three intentional adjustments for your next round.
+> - Relevant contributing sample information
+> - Up to three numbered focus cards
+> - Supporting performance statistics
+> - Concise on-course strategy
+> - Clearly distinguished measurable goal
+> If fewer than three focus points are supported, adjust the subtitle accordingly.
+>
+> Use GolfIQ's existing visual identity:
+>
+> - Forest green: #193D32
+> - Fairway green: #48785B
+> - Champagne: #C4AD78
+> - Ivory: #F7F6F0
+> - Sage: #E5EBE2
+> - Charcoal: #26332D
+> - White: #FFFFFF
+> Use a forest-green section header, champagne accents, white focus cards, and subtle sage goal sections.
+>
+> Maintain comfortable spacing, readable typography, accessible contrast, responsive layouts, and trackpad scrolling.
+>
+> Avoid excessive text, unnecessary visual clutter, or duplicated information.
+>
+> ## 7. Dashboard integration
+> Add a compact Next Round Focus preview to the Dashboard.
+>
+> Display up to three concise focus point titles and their measurable goals.
+>
+> Include a button labeled **View Improvement Coach** that navigates to the existing Improvement Coach screen, preferably to the Next Round Focus section.
+>
+> The Dashboard and Improvement Coach must use the same underlying focus point generation logic.
+>
+> Do not duplicate recommendation calculations or create inconsistent focus points across screens.
+>
+> Preserve all existing Dashboard functionality, charts, statistics, and visual elements.
+>
+> ## 8. Dynamic updates
+> Automatically regenerate focus points when relevant round data is added, edited, or deleted.
+>
+> Ensure focus points update appropriately as the golfer's performance improves or deteriorates.
+>
+> If a previously identified weakness is no longer supported by the existing recommendation criteria, it should no longer automatically appear as a priority.
+>
+> Do not require users to manually refresh the application or enter additional information.
+>
+> Do not introduce unnecessary database changes, external APIs, AI services, subscriptions, or internet dependencies.
+>
+> All focus point generation must work offline.
+>
+> ## 9. Automated testing
+> Preserve the complete existing automated test suite.
+>
+> Add tests covering:
+>
+> - No recorded rounds
+> - Insufficient performance data
+> - Exactly one eligible focus area
+> - Exactly two eligible focus areas
+> - Three or more eligible focus areas
+> - Deterministic prioritization
+> - Prevention of duplicate focus areas
+> - Missing statistics versus recorded zero values
+> - Mixed 9-hole and 18-hole rounds
+> - Directional driving and approach misses
+> - Left-handed and right-handed golfers
+> - Penalty category-specific guidance
+> - Appropriate use of club distance information
+> - Realistic and correctly scaled goals
+> - Recent performance trends
+> - Focus point updates after round creation, editing, and deletion
+> - Consistent focus points across the Dashboard and Improvement Coach
+> - Preservation of existing recommendation and drill outputs
+> Run the complete automated test suite, Python compilation checks, and git diff --check.
+>
+> ## 10. Manual validation
+> Launch GolfIQ where possible and verify:
+>
+> - Next Round Focus appears correctly on the Dashboard.
+> - The detailed section appears correctly in the Improvement Coach.
+> - Both screens display consistent priorities.
+> - Supporting statistics match recorded performance.
+> - Goals are understandable and appropriate.
+> - Focus points update when round data changes.
+> - Insufficient data is handled gracefully.
+> - Dashboard navigation works correctly.
+> - Window resizing does not cause clipping or overlap.
+> - Trackpad scrolling remains functional.
+> - Existing practice drills and instructional video buttons remain functional.
+> Only mark manual checks as passed if actually performed.
+>
+> ## 11. Documentation and final review
+> Update README.md, spec.md, validation-report.md, and my individual prompt log to accurately document the new feature and actual validation results.
+>
+> Preserve existing screenshots, attribution, team contributions, and assignment requirements. Flag any screenshots that need to be refreshed to reflect the new interface.
+>
+> Coordinate changes to shared files with the appropriate team members, especially Dashboard changes.
+>
+> Review the complete Git diff and ensure no unrelated changes, personal database files, caches, or temporary files are included.
+>
+> Provide a final implementation report containing:
+>
+> - Summary of implemented functionality
+> - Focus point generation and prioritization logic
+> - Files modified
+> - Example generated focus points using test data
+> - Automated test results
+> - Manual validation results
+> - Documentation updates
+> - Remaining limitations
+> - Git working tree status
+> Wait for my approval before committing and pushing.
+>
+> The objective is to give golfers a concise, personalized game plan for their next round that complements the Improvement Coach's existing detailed analysis, practice drills, and instructional videos.
+>
+> Keep the implementation lightweight, deterministic, reliable, and consistent with the existing GolfIQ architecture.
+
+**Summary of response:** Implemented shared, offline Next Round Focus generation from current recommendation eligibility and existing statistics, with deterministic normalized-severity/sample/trend/pattern prioritization, baseline-relative goals, and matching Dashboard/Coach views. Updated README, spec, validation report, and this log; 107 tests and 130 subtests passed, compilation and `git diff --check` passed, while interactive UI checks remain unverified and no commit or push was made.
+**Files changed:** README.md, calculations/next_round_focus.py, screens/dashboard.py, screens/dashboard_data.py, screens/improvement_coach.py, spec.md, tests/test_next_round_focus.py, tests/test_recommendations.py, validation-report.md, prompt-logs/Brayallen.md

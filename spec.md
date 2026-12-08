@@ -131,6 +131,12 @@ Recommendations are based on recorded values only. These initial thresholds are 
 If a minimum sample requirement is not met, display "Not enough data yet" instead of a recommendation or strength/weakness label. Directional trends are evaluated separately from these fixed recommendation thresholds.
 Show all triggered recommendations without ranking unlike metrics against each other; no cross-category impact score is defined in the initial release.
 
+**Next Round Focus prioritization:** This separate, on-course game-plan feature may rank up to three distinct categories, but it does not change recommendation eligibility, threshold rules, recommendation-card order, or practice-drill selection. A focus candidate is allowed only when its existing category evaluation has status `recommendation`; at most one focus point is produced per category, with related putting evidence combined into one point. Thus, Next Round Focus does not manufacture priorities when evidence is insufficient or no recommendation threshold is met.
+
+For focus ordering only, use a deterministic score: normalized threshold severity is the nonnegative distance beyond the category threshold divided by `max(abs(threshold), 1.0)`; sample support is `min(2.0, contributing_sample / minimum_sample)`; multiply by `1.25` when the existing valid trend calculation shows worsening in that category and by `1.10` when a supported directional or penalty-category pattern exists. Multiply these factors, sort descending, and break ties in the existing recommendation rule order. Trends count only when both existing non-overlapping windows contain at least three observations; directional support uses only validated complete breakdowns. Do not compare raw unlike units, estimate strokes saved, or state that a metric caused a score change.
+
+Each focus point includes its priority, concise title, supporting statistics and sample, threshold-based explanation, on-course strategy, and a measurable goal relative to the golfer's own baseline. Goals use rates for mixed 9-hole/18-hole rounds; penalty goals use penalties per hole, not fixed 18-hole counts. Club distances may inform approach planning but are not assumed to be carry distances. The Dashboard preview and Improvement Coach details use the same generator, and reloading either screen recalculates from current records. Empty or insufficient data produces a helpful message rather than a fabricated weakness.
+
 ## 5. Outputs
 
 The application will provide users with a personalized golf performance report.
@@ -170,7 +176,15 @@ Examples:
 - More than 1.0 penalty stroke per 18-hole equivalent: Recommend improving course management.
 - Up-and-down percentage below 30%: Recommend practicing chipping and bunker shots.
 
-**D. Historical Performance**
+**D. Next Round Focus**
+- Show up to three concise, on-course priorities drawn only from categories that meet the existing recommendation criteria.
+- Combine related putting measures; do not generate more than one focus point per category.
+- Rank focus points with the deterministic normalized-severity, capped-sample, valid-worsening-trend, and validated-pattern method in Section 4. This ordering is separate from the non-ranked Improvement Coach recommendations and does not change thresholds.
+- Include supporting metric values and samples, a brief reason, a practical on-course strategy, and a personal rate-based goal that works for either 9-hole or 18-hole play.
+- Show fewer than three when fewer are supported. If none qualify, explain that more data or a currently supported metric is needed; do not invent weaknesses.
+- Display the same generated points on the Dashboard and Improvement Coach. The Dashboard provides a compact preview and a **View Improvement Coach** button; the Coach shows the detailed section above practice recommendations.
+
+**E. Historical Performance**
 - View previous rounds.
 - Compare statistics between rounds.
 - Track improvement over time.
@@ -208,6 +222,7 @@ Displays:
 - Greens in regulation.
 - Recent rounds.
 - Non-ranked recommendations for metrics that meet their thresholds.
+- A compact Next Round Focus preview showing up to three eligible priorities and their measurable goals, with a shortcut to Improvement Coach.
 - A rounded photographic hero with a 200–250 px-high proportional image crop above a forest-green information panel containing the heading, subtitle, and dynamic round statistics; the panel reflows at narrow widths.
 
 The user can navigate to other screens using a navigation menu.
@@ -264,6 +279,7 @@ The screen displays:
 The user selects "Improvement Coach."
 
 The application analyzes all recorded statistics and generates:
+- A prominent Next Round Focus section above detailed recommendations, with up to three data-supported on-course priorities, supporting samples, explanations, strategies, and personal goals. The subtitle reflects the number supported; no weak-area claim is generated from missing data or below-minimum samples.
 - Metrics that meet a recommendation threshold, with sample sizes and thresholds shown.
 - Personalized practice recommendations and non-ranked cards containing the current metric, threshold, contributing sample, performance pattern, explanation, possible contributing factors, and 2 or 3 actionable drills with instructions and measurable goals.
 - A right-/left-handed golfer preference stored separately from rounds and used only when tailoring possible driving factors; it can remain unset.
@@ -320,6 +336,7 @@ Golf_Performance_Tracker/
 │
 ├── calculations/
 │   ├── drills.py
+│   ├── next_round_focus.py
 │   ├── statistics.py
 │   └── recommendations.py
 │
@@ -344,6 +361,7 @@ Golf_Performance_Tracker/
 - `assets/golf_header.jpg`: Dashboard hero photograph, attributed in `README.md` and used under CC BY 2.0. The GolfIQ wordmark is rendered as interface text; there is no separate `logo.png` asset.
 - `statistics.py`: Contains formulas and statistical calculations.
 - `recommendations.py`: Contains the threshold-based logic used to suggest improvements.
+- `next_round_focus.py`: Builds the shared Dashboard/Coach game plan from existing recommendation evaluations, trends, directional evidence, and optional club-distance context; it does not alter recommendation eligibility.
 - `requirements.txt`: Lists the Python packages required to run the application.
 - `date_format.py`: Parses and formats user-facing dates while preserving ISO values for database storage and sorting.
 
@@ -393,6 +411,8 @@ The app will be tested by entering known golf data, comparing every displayed ca
 | Select actionable practice drills | Triggered categories receive relevant structured drills without changing the existing six thresholds. | Tests verify putting, driving (left/right and handedness), approach (short/long), short-game, bunker, and penalty drill selection; missing direction data falls back to general drills. |
 | Show curated drill videos | Every library drill has complete metadata for a direct HTTPS YouTube watch URL and a **Watch Practice Video** button; metadata marks exact demonstrations versus related instruction. | Automated tests iterate through the complete drill library, validate all required metadata and URL formats, render every drill card including currently unrecommended drills, and invoke each mocked button callback. Human checks must confirm video playback and no-paid-subscription access; metadata checks alone do not prove either. |
 | Refresh personalized practice plans | Drill cards use current round data and handedness after save, edit, or deletion. | Isolated-database lifecycle tests verify directional patterns, recommendation state, and selected drills change after edits and return to insufficient data after deletion. |
+| Generate and rank Next Round Focus | Show up to three distinct, actionable priorities only for currently eligible recommendation categories, ordered deterministically without estimating strokes saved. | Tests cover 0–3 priorities, tie stability, category de-duplication, combined putting evidence, threshold severity, sample support, supported worsening trends/patterns, rate-based mixed-round goals, and safe use of miss/penalty/profile context. |
+| Keep Dashboard and Coach focus consistent | Both screens show identical priorities and update after a round is added, edited, or deleted. | Isolated-database integration tests compare both screen calculation paths across the round lifecycle; UI navigation and visible rendering still require manual verification. |
 | View the performance dashboard | The dashboard shows score, putts, driving, accuracy, GIR, penalties, and short-game summaries. | Required metrics match known data or are explicitly shown as N/A or "Not enough data yet." |
 | View and resize the Dashboard hero | The hero shows a full-width course photograph above a forest-green information panel; missing images use a forest-green photograph fallback. | The Canvas image is proportionally cropped without a gradient, the photo has rounded top corners, the panel has rounded bottom corners, live statistics remain unclipped and stack when narrow, and both sections remain scrollable. |
 | View performance charts and historical trends | The app plots score, putting, driving, iron, and category data with units and appropriate scales. | Charts contain the correct observations and values, and increasing/decreasing trend tests change the trend indication in the correct direction. |
@@ -427,6 +447,7 @@ The app will be tested by entering known golf data, comparing every displayed ca
 | Save the first round with optional statistics omitted | The app initializes historical sections safely and shows unavailable metrics as N/A or "Not enough data yet." | Recorded metrics use the first round, omitted metrics are not shown as zero, and no missing-data crash occurs. |
 | Open the app with no saved rounds or database records | The app creates or uses an empty database and displays a useful empty state. | The app starts without an error and prompts the user to enter a round. |
 | Audit the complete drill-video library | Every existing practice drill has one relevant direct video link and its button opens that URL. | Automated full-library coverage tests validate metadata, URL format, rendered button and callback for every drill. Separately, a human must verify public playback and access without a paid subscription; never infer these from metadata alone. |
+| Handle insufficient or unsupported focus evidence | Never create focus points from missing values, invalid/partial patterns, insufficient recommendation samples, or a category that no longer crosses its threshold. | Tests cover empty and one-round data, blank versus recorded zero, partial penalty breakdowns, and refreshed recommendation eligibility; no focus point appears for unsupported categories. |
 | Reject an invalid drill-video URL or unavailable browser | Unsupported hosts, non-HTTPS URLs, non-video/search URLs, and failed browser launches are rejected with a user-visible error. | Unit tests confirm the browser is not called for invalid URLs and browser-launch failures are reported; no external request is made by the test suite. |
 | Corrupt or delete the SQLite database | The app handles unavailable or malformed storage according to a defined recovery behavior. | The app does not crash with an unhandled exception and reports that data is unavailable or recreates a clean database without claiming preserved data. |
 | Interrupt a save operation | The app does not leave duplicate, partial, or corrupted rounds. | Before and after database counts match, and an incomplete round cannot be reopened. |

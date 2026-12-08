@@ -141,11 +141,20 @@ class DashboardScreen(ctk.CTkFrame):
         """Reload records so saved, edited, and deleted rounds are reflected."""
         for child in self.content.winfo_children():
             child.destroy()
-        view = build_dashboard_view(self.database.list_rounds())
+        preferences = self.database.get_user_preferences()
+        view = build_dashboard_view(
+            self.database.list_rounds(),
+            club_distances=self.database.get_club_distances(),
+            golfer_handedness=preferences.get("golfer_handedness"),
+        )
         self._hero(view)
         if view["is_empty"]:
             self._score_history(view["score_history"])
             self._empty_state()
+            self._next_round_focus_preview(
+                view["next_round_focus"],
+                view["next_round_focus_has_insufficient_data"],
+            )
             self._coach_preview(view["recommendations"])
             return
 
@@ -188,6 +197,10 @@ class DashboardScreen(ctk.CTkFrame):
             )
 
         self._recent_rounds(view["recent_rounds"])
+        self._next_round_focus_preview(
+            view["next_round_focus"],
+            view["next_round_focus_has_insufficient_data"],
+        )
         self._coach_preview(view["recommendations"])
 
     def _hero(self, view: dict[str, Any]) -> None:
@@ -731,3 +744,65 @@ class DashboardScreen(ctk.CTkFrame):
             corner_radius=CORNER_RADIUS["control"],
             font=font(FONT_SIZES["caption"], "bold"),
         ).pack(anchor="e", padx=SPACE["lg"], pady=(SPACE["xs"], SPACE["md"]))
+
+    def _next_round_focus_preview(
+        self,
+        focus_points: list[dict[str, Any]],
+        has_insufficient_data: bool,
+    ) -> None:
+        self._section_heading(self.content, "Next Round Focus")
+        card = ctk.CTkFrame(
+            self.content,
+            fg_color=COLORS["white"],
+            border_color=COLORS["gold"],
+            border_width=1,
+            corner_radius=CORNER_RADIUS["card"],
+        )
+        card.pack(fill="x", padx=6, pady=(0, SPACE["md"]))
+        if focus_points:
+            for focus in focus_points:
+                row = ctk.CTkFrame(card, fg_color="transparent")
+                row.pack(fill="x", padx=SPACE["md"], pady=SPACE["xs"])
+                ctk.CTkLabel(
+                    row,
+                    text=f"Priority {focus['priority']} · {focus['title']}",
+                    text_color=COLORS["forest"],
+                    font=font(FONT_SIZES["body"], "bold"),
+                    anchor="w",
+                    justify="left",
+                    wraplength=700,
+                ).pack(fill="x")
+                ctk.CTkLabel(
+                    row,
+                    text=f"Goal: {focus['goal']}",
+                    text_color=COLORS["charcoal"],
+                    font=font(FONT_SIZES["caption"]),
+                    anchor="w",
+                    justify="left",
+                    wraplength=700,
+                ).pack(fill="x", pady=(2, 0))
+        else:
+            ctk.CTkLabel(
+                card,
+                text=(
+                    "Record more complete round data to develop reliable focus points."
+                    if has_insufficient_data
+                    else "No current metric meets the Improvement Coach's focus rules; "
+                    "no unsupported priority is invented."
+                ),
+                text_color=COLORS["muted"],
+                font=font(FONT_SIZES["body"]),
+                anchor="w",
+                justify="left",
+                wraplength=700,
+            ).pack(fill="x", padx=SPACE["md"], pady=SPACE["md"])
+        ctk.CTkButton(
+            card,
+            text="View Improvement Coach",
+            command=lambda: self.winfo_toplevel().show_screen(ImprovementCoachScreen),
+            fg_color=COLORS["forest"],
+            hover_color=COLORS["fairway"],
+            text_color=COLORS["white"],
+            corner_radius=CORNER_RADIUS["control"],
+            font=font(FONT_SIZES["caption"], "bold"),
+        ).pack(anchor="e", padx=SPACE["md"], pady=SPACE["sm"])

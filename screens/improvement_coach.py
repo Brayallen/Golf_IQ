@@ -5,10 +5,12 @@ from __future__ import annotations
 import re
 import webbrowser
 from tkinter import messagebox
+from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import customtkinter as ctk
 
+from calculations.next_round_focus import build_next_round_focus
 from calculations.recommendations import generate_recommendations
 from calculations.statistics import calculate_statistics
 from database import Database, DatabaseError, ValidationError
@@ -169,6 +171,7 @@ class ImprovementCoachScreen(ctk.CTkFrame):
         self._collapsible_cards: dict[str, tuple[ctk.CTkFrame, ctk.CTkButton, bool]] = {}
 
         rounds = self.database.list_rounds()
+        clubs = self.database.get_club_distances()
         preferences = self.database.get_user_preferences()
         handedness = preferences.get("golfer_handedness")
         display_handedness = {
@@ -176,10 +179,22 @@ class ImprovementCoachScreen(ctk.CTkFrame):
         }
         self.handedness_var.set(display_handedness[handedness])
 
+        statistics = calculate_statistics(rounds)
         recommendations = generate_recommendations(
-            calculate_statistics(rounds),
+            statistics,
             golfer_handedness=handedness,
         )
+        focus_points = build_next_round_focus(
+            statistics,
+            recommendations,
+            rounds,
+            clubs,
+        )
+        has_insufficient_data = any(
+            item["recommendation_status"] in {"insufficient_data", "unavailable"}
+            for item in recommendations["evaluations"].values()
+        )
+        self._next_round_focus_section(focus_points, has_insufficient_data)
         self._coach_overview(len(recommendations["recommendations"]))
         if not rounds:
             ctk.CTkLabel(
@@ -194,6 +209,141 @@ class ImprovementCoachScreen(ctk.CTkFrame):
 
         for evaluation in recommendations["evaluations"].values():
             self._evaluation_card(evaluation)
+
+    def _next_round_focus_section(
+        self,
+        focus_points: list[dict[str, Any]],
+        has_insufficient_data: bool,
+    ) -> None:
+        section = ctk.CTkFrame(
+            self.content,
+            fg_color=COLORS["forest"],
+            border_color=COLORS["gold"],
+            border_width=1,
+            corner_radius=CORNER_RADIUS["card"],
+        )
+        section.pack(fill="x", padx=7, pady=(SPACE["sm"], SPACE["md"]))
+        count = len(focus_points)
+        subtitles = {
+            0: "Record more rounds to reveal supported focus points.",
+            1: "One data-supported adjustment for your next round.",
+            2: "Two data-supported adjustments for your next round.",
+            3: "Three intentional adjustments for your next round.",
+        }
+        ctk.CTkLabel(
+            section,
+            text="Next Round Focus",
+            text_color=COLORS["white"],
+            font=font(FONT_SIZES["section_title"], "bold"),
+            anchor="w",
+        ).pack(fill="x", padx=SPACE["md"], pady=(SPACE["md"], 2))
+        ctk.CTkLabel(
+            section,
+            text=subtitles.get(count, "Data-supported adjustments for your next round."),
+            text_color=COLORS["gold"],
+            font=font(FONT_SIZES["body"], "bold"),
+            anchor="w",
+            justify="left",
+            wraplength=720,
+        ).pack(fill="x", padx=SPACE["md"], pady=(0, SPACE["sm"]))
+
+        if not focus_points:
+            ctk.CTkLabel(
+                section,
+                text=(
+                    "Record more complete round data to develop reliable focus "
+                    "points; missing statistics are not treated as zero."
+                    if has_insufficient_data
+                    else "No recorded metric currently meets a recommendation "
+                    "threshold, so no unsupported priority is invented."
+                ),
+                text_color=COLORS["white"],
+                font=font(FONT_SIZES["body"]),
+                anchor="w",
+                justify="left",
+                wraplength=720,
+            ).pack(fill="x", padx=SPACE["md"], pady=(0, SPACE["md"]))
+            return
+
+        for focus in focus_points:
+            card = ctk.CTkFrame(
+                section,
+                fg_color=COLORS["white"],
+                corner_radius=CORNER_RADIUS["control"],
+            )
+            card.pack(fill="x", padx=SPACE["md"], pady=(0, SPACE["sm"]))
+            ctk.CTkLabel(
+                card,
+                text=f"Priority {focus['priority']} · {focus['title']}",
+                text_color=COLORS["forest"],
+                font=font(FONT_SIZES["card_title"], "bold"),
+                anchor="w",
+                justify="left",
+                wraplength=720,
+            ).pack(fill="x", padx=SPACE["md"], pady=(SPACE["sm"], 2))
+            ctk.CTkLabel(
+                card,
+                text=(
+                    "Supporting data: "
+                    + " · ".join(
+                        f"{item['label']}: {item['value']} "
+                        f"(sample: {item['sample']})"
+                        for item in focus["supporting_statistics"]
+                    )
+                ),
+                text_color=COLORS["charcoal"],
+                font=font(FONT_SIZES["caption"]),
+                anchor="w",
+                justify="left",
+                wraplength=720,
+            ).pack(fill="x", padx=SPACE["md"], pady=2)
+            ctk.CTkLabel(
+                card,
+                text=f"Why this focus: {focus['why_selected']}",
+                text_color=COLORS["charcoal"],
+                font=font(FONT_SIZES["caption"]),
+                anchor="w",
+                justify="left",
+                wraplength=720,
+            ).pack(fill="x", padx=SPACE["md"], pady=2)
+            ctk.CTkLabel(
+                card,
+                text=f"On-course strategy: {focus['strategy']}",
+                text_color=COLORS["charcoal"],
+                font=font(FONT_SIZES["body"]),
+                anchor="w",
+                justify="left",
+                wraplength=720,
+            ).pack(fill="x", padx=SPACE["md"], pady=(2, SPACE["sm"]))
+            goal = ctk.CTkFrame(
+                card,
+                fg_color=COLORS["sage"],
+                corner_radius=CORNER_RADIUS["control"],
+            )
+            goal.pack(fill="x", padx=SPACE["sm"], pady=(0, SPACE["sm"]))
+            ctk.CTkLabel(
+                goal,
+                text=f"Measurable goal: {focus['goal']}",
+                text_color=COLORS["forest"],
+                font=font(FONT_SIZES["caption"], "bold"),
+                anchor="w",
+                justify="left",
+                wraplength=700,
+            ).pack(fill="x", padx=SPACE["sm"], pady=SPACE["sm"])
+
+        ctk.CTkLabel(
+            section,
+            text=(
+                "Priority order uses normalized threshold severity, sample support, "
+                "validated worsening trends, and supported patterns; it does not "
+                "estimate strokes saved."
+            ),
+            text_color=COLORS["ivory"],
+            font=font(FONT_SIZES["caption"]),
+            anchor="w",
+            justify="left",
+            wraplength=720,
+        ).pack(fill="x", padx=SPACE["md"], pady=(0, SPACE["md"]))
 
     def _coach_overview(self, recommendation_count: int) -> None:
         overview = ctk.CTkFrame(

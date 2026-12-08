@@ -15,6 +15,7 @@ Recreational golfers may keep scores without being able to see which parts of th
 - Review chronological performance charts, trends, directional miss summaries, and contributing sample sizes.
 - Maintain average and longest club distances separately from round history.
 - Receive threshold-based, non-ranked practice recommendations and structured drills; optional handedness can tailor possible driving factors.
+- Review a data-supported **Next Round Focus** game plan with up to three concise, measurable priorities shared by the Dashboard and Improvement Coach.
 - Open a curated instructional video from every Improvement Coach practice drill; recommendation logic does not depend on video links.
 - Keep records in a local SQLite database and create an in-app backup.
 
@@ -47,7 +48,8 @@ GolfIQ opens to the Dashboard. The application creates `golf_data.db` in the cur
 2. On **Enter New Round**, enter the round date as zero-padded `MM/DD/YY`, choose 9 or 18 holes, and enter the gross score. Other statistics are optional. Save the round; use **Round History** to edit or delete saved rounds or create a SQLite backup.
 3. On **Club Distances**, enter an average and/or longest distance for each listed club. Distances are in yards (yd) and are stored separately from round history.
 4. On **Performance Analysis**, review metric-specific charts, historical comparisons, trends, and sample-aware recommendations.
-5. On **Improvement Coach**, review threshold-based, non-ranked practice areas. Handedness is optional and is used only to tailor possible driving factors; recommendation cards can be expanded independently or with **Expand All** and **Collapse All**.
+5. Review the **Next Round Focus** preview on the Dashboard or the detailed section at the top of **Improvement Coach**. Focus points appear only when current recommendation rules support them; fewer than three may be shown. Goals compare rates with your own recorded baseline, not a promise of results.
+6. On **Improvement Coach**, review threshold-based, non-ranked practice areas. Handedness is optional and is used only to tailor possible driving factors; recommendation cards can be expanded independently or with **Expand All** and **Collapse All**.
 
 GolfIQ distinguishes blank values from recorded zero. It calculates summaries from saved records, shows unavailable ratios as N/A, and displays dates as `MM/DD/YY` while retaining ISO `YYYY-MM-DD` dates in SQLite. Two-digit years are interpreted as 2000–2099.
 
@@ -97,7 +99,7 @@ The summaries below are based on authored repository commits and individual prom
 
 - **Doug Jenkins:** Dashboard and Performance Analysis, statistics/trends and chart integration, and validation documentation (commits include `c0720d8`, `498bb36`, `8f4a211`, and `f140cd9`).
 - **Robert Coffie:** Round entry, SQLite persistence and validation, CRUD/migration work, and related tests (commits include `4b9ad4b` and `b84ddfd`).
-- **Brayden Allen:** Club Distances, Improvement Coach/recommendations/drills, shared layout/theme integration, and Dashboard hero/date/chart/scrolling improvements (commits include `a74aeaa`, `9a310fd`, and `251cb47`).
+- **Brayden Allen:** Club Distances, Improvement Coach/recommendations/drills, Next Round Focus and its Dashboard/Coach integration, shared layout/theme integration, and Dashboard hero/date/chart/scrolling improvements (commits include `a74aeaa`, `9a310fd`, and `251cb47`; Next Round Focus is documented in the individual prompt log).
 
 ## Scrolling and validation
 
@@ -114,5 +116,6 @@ See [`validation-report.md`](./validation-report.md) for the Section 9 test matr
 - GolfIQ is single-user and local-only; it does not sync to a cloud service or import an external golf-statistics dataset.
 - Scores and measurements must be entered manually. Official handicap calculations, live GPS or shot tracking, course mapping, social features, and swing diagnosis are out of scope.
 - Recommendations and directional factors are practice guidance, not coaching diagnoses or causal explanations of a score.
+- Next Round Focus ranks only currently eligible recommendations using a deterministic, normalized priority score. It does not estimate strokes saved, establish causation, or guarantee improvement; it may show fewer than three priorities or none.
 - The repository currently has no screenshots of the running application. At least two genuine application screenshots are required for submission; the bundled course photograph is not a screenshot.
 - The latest validation report marks interactive visual checks, window resizing, and physical mouse/trackpad scrolling as not yet verified.

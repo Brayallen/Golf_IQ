@@ -212,3 +212,44 @@ Public YouTube metadata/title and relevance were checked on 2026-12-08. This is 
 | Python compilation and Pylance syntax checks | Python files compile and changed Python sources contain no syntax errors. | `python3 -m compileall -q .` passed; Pylance reported no syntax errors in `calculations/drills.py`, `screens/improvement_coach.py`, or `tests/test_recommendations.py`. | PASS — automated | Syntax checks do not prove player availability. |
 | `git diff --check` | No whitespace errors occur in the patch. | Completed successfully. | PASS — automated | None observed. |
 | Live button click, browser launch, playback and free-access checks | Each video opens and plays in a public browser without paid access. | Not completed; the integrated browser could not play the stream. | NOT VERIFIED — human check required | Confirm all 17 links manually, or replace any inaccessible/restricted video with a verified alternative. |
+
+## Next Round Focus implementation follow-up
+
+### Implementation and prioritization
+
+- Added `calculations/next_round_focus.py` as the shared generator used by the Dashboard view model and Improvement Coach. Candidates come only from existing recommendation evaluations marked `recommendation`; existing thresholds, sample requirements, recommendation order, and practice-drill selection are unchanged.
+- The generator creates at most one focus point per category, combines putting measures, and returns at most three supported points. It ranks candidates by normalized distance beyond the configured threshold (`max(0, signed_distance) / max(abs(threshold), 1.0)`), multiplied by sample support capped at twice the minimum sample, `1.25` for a valid worsening trend, and `1.10` for validated directional or penalty-category support. Existing recommendation order breaks ties.
+- Each item includes its priority, title, supporting measurements and samples, threshold explanation, actionable on-course strategy, and baseline-relative goal. Goals use rates for mixed 9-/18-hole play; penalty goals use penalty strokes per hole. Club distances may inform approach planning but are not described as carry distance.
+- The Coach renders a forest-green, champagne-accented section above existing recommendations and changes its subtitle for zero through three points. The Dashboard shows the same generated points with goals and a **View Improvement Coach** button. Both screens recalculate from current saved records when refreshed/reopened; no schema or online dependency was added.
+- Added regression coverage for empty/insufficient data, 1–3 points, category de-duplication, deterministic order, normalized severity/sample/trend prioritization, putting combination, missing versus zero, mixed round lengths, directional evidence, handedness neutrality, penalty categories, club-distance context, and record lifecycle parity between Dashboard and Coach. Added a screen-level mocked-widget test for the Coach focus section. Updated two existing Coach lifecycle fakes to account for the new section call.
+
+### Example output from test data
+
+The following is produced by the suite's synthetic three-round fixture with all recommendation categories eligible; it demonstrates that fewer than all candidate categories may be selected and that goals use individual baselines:
+
+| Priority | Focus point | Example goal |
+|---|---|---|
+| 1 | Give yourself a makeable putt | Aim to finish above the recorded 0.0% up-and-down success baseline; compare rates on 9-hole or 18-hole rounds. |
+| 2 | Get safely onto the green | Aim to finish above the recorded 0.0% sand-save success baseline; compare rates on 9-hole or 18-hole rounds. |
+| 3 | Take enough club | Aim to finish above the recorded 16.7% greens-in-regulation baseline; compare rates on 9-hole or 18-hole rounds. |
+
+These are synthetic test values, not a claim about a user's game.
+
+### Automated results
+
+| Test name | Expected result | Actual result | Status | Issues identified |
+|---|---|---|---|---|
+| `.venv/bin/python -m pytest -q` | Complete existing suite plus new focus regressions pass. | 107 tests passed and 130 subtests passed. | PASS — automated | No test warnings or failures remained. System `python3` does not have pytest installed; the project environment's pytest executable was used. |
+| `python3 -m unittest tests.test_next_round_focus -q` | Focus calculation, rendering, and screen parity regressions pass. | 14 tests passed. | PASS — automated | UI test uses mocked widgets; it does not prove rendered geometry. |
+| Existing Coach save/edit/delete refresh tests | Existing recommendation outputs still refresh and remain available. | The focused existing lifecycle tests passed after their screen fakes were updated for the new Coach section. | PASS — automated | Live application lifecycle not manually exercised. |
+| `python3 -m compileall -q app.py screens database calculations tests` | All application and test Python files compile. | Completed successfully. | PASS — automated | None observed. |
+| Pylance diagnostics for changed Python files | No new syntax or type diagnostics in the focus generator, changed screens/view model, or tests. | Pylance returned no diagnostics for the changed production files and tests after the test-widget fixture cleanup. | PASS — static analysis | Does not verify runtime widget layout. |
+| `git diff --check` | No whitespace errors in the patch. | Completed successfully after the implementation and documentation edits. | PASS — automated | None observed. |
+| Manual Dashboard/Coach parity, resizing, navigation, and scrolling | Both screens render consistently and remain usable at normal/narrow window sizes. | Not performed; no GolfIQ window was running in the available desktop session, and no UI workflow was launched. | NOT VERIFIED — manual | Verify in an isolated application session before submission; no actual screenshot captured. |
+
+### Remaining limitations
+
+- Interactive layout, normal/narrow window behavior, Dashboard navigation, actual screen-to-screen display parity, and physical mouse/trackpad scrolling remain unverified. Unit tests confirm the shared data path and mocked content, not live CustomTkinter geometry or physical gestures.
+- No screenshots were captured; the existing README still flags the two genuine application screenshots required for submission.
+- The priority score is a transparent ordering heuristic for already-eligible categories, not an estimate of strokes saved, a causal explanation, or a guarantee. A user may see zero, one, or two focus points when fewer than three categories qualify.
+- No commit or push was made; changes remain on local `main` for review.
