@@ -57,7 +57,7 @@ class GolfIQApp(ctk.CTk):
     def show_screen(self, screen_type):
         if self.current_screen is not None:
             self.current_screen.destroy()
-        if screen_type is EnterRoundScreen:
+        if screen_type in (EnterRoundScreen, ClubDistancesScreen):
             self.current_screen = screen_type(self.content, self.database)
         else:
             self.current_screen = screen_type(self.content)
